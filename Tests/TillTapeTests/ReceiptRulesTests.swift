@@ -46,6 +46,9 @@ struct ReceiptRulesTests {
         "Summary rows are rejected in every language",
         arguments: [
             "합 계", "부가세", "小計", "Zwischensumme", "GRANDTOTAL (SGD)", "Tổng cộng",
+            "Table: 76", "Sub-total:", "9% GST", "CASH", "Taxes", "Cashier: Anna", "CASHIER 03",
+            "TOTALE COMPLESSIVO", "SUBTOTALE", "SUBTOTAAL", "TOTALT", "Totalbetrag", "TotalAmount",
+            "NETTOTAL", "TableNo 12", "VISACARD", "Cashback", "Taxe", "Taxable",
         ]
     )
     func rejectsSummaries(name: String) {

@@ -101,7 +101,8 @@ public enum ReceiptOCRLineItemExtractor {
     }
 
     /// Summary, tax and payment words that mark a row as something other than an item. Whole words
-    /// only, so "VEGETABLE SOUP" is not mistaken for a "table" row.
+    /// only, so "VEGETABLE SOUP" is not mistaken for a "table" row. Receipts and OCR also join
+    /// words, which whole-word matching needs spelled out.
     private static let nonItemLabels: [ReceiptLabel] = {
         let printedTerms = [
             "subtotal",
@@ -109,20 +110,27 @@ public enum ReceiptOCRLineItemExtractor {
             "sub-total",
             "total",
             "totals",
+            "total amount",
+            "net total",
             "paid",
             "payment",
             "payments",
             "mastercard",
             "visa",
+            "visa card",
             "cash",
+            "cashier",
+            "cashback",
             "gst",
             "tax",
             "taxes",
+            "taxable",
             "service charge",
             "rounding",
             "cover",
             "covers",
             "table",
+            "table no",
             "check",
             "account",
             "staff",
@@ -142,18 +150,18 @@ public enum ReceiptOCRLineItemExtractor {
         return nonItemLabels.allSatisfy { !$0.matches(name) }
     }
 
+    /// The names printed between the line that opens the item section and the one that ends it.
+    ///
+    /// Without an opening line the section's start is unknown, and everything above it, such as
+    /// the shop's address, the receipt number and the date, would read as items. So there are
+    /// none then, and the items the model read stand.
     private static func extractItemNames(from lines: [String]) -> [String] {
-        guard let endIndex = lines.firstIndex(where: isItemSectionEndLine) else {
+        guard let endIndex = lines.firstIndex(where: isItemSectionEndLine),
+            let startLineIndex = lines[..<endIndex].lastIndex(where: isItemSectionStartLine)
+        else {
             return []
         }
-
-        let candidateStartIndex =
-            lines[..<endIndex]
-            .lastIndex(where: isItemSectionStartLine)
-            .map { lines.index(after: $0) }
-            ?? lines.startIndex
-
-        return lines[candidateStartIndex..<endIndex]
+        return lines[lines.index(after: startLineIndex)..<endIndex]
             .filter(isItemNameLine)
     }
 

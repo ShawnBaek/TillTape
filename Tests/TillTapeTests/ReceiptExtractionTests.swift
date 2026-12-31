@@ -102,6 +102,20 @@ struct ReceiptExtractionTests {
         #expect(items[3].currencyCode == "SGD")
     }
 
+    @Test("A receipt that does not mark where its items start gives no items from its header")
+    func receiptWithoutItemSectionStartGivesNoItems() {
+        let ocrLines = [
+            "www.example.com", "33 Example West Avenue", "The Example Mall #01-39/40/41",
+            "Singapore 000000", "GST Reg No.:000000000X", "Receipt No.:00000000",
+            "Table: TK11 Guest: 1", "Date & time: 30-12-26 19:42",
+            "1 # (L)Pork Ribs Soup", "1 # (S)Dough Fritters", "1 # Prime Spare Ribs Soup",
+            "1 # Plain Rice", "Sub-Total", "9% GST", "TOTAL",
+            "11.80", "2.30", "13.30", "1.50", "28.90", "2.48", "29.98",
+        ]
+
+        #expect(ReceiptOCRLineItemExtractor.extractItems(from: ocrLines).isEmpty)
+    }
+
     @Test("Receipt item filtering rejects summary rows")
     func receiptItemFilteringRejectsSummaryRows() {
         #expect(
