@@ -1,4 +1,7 @@
-# TillTape
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme-design/cover-dark.png">
+  <img src="docs/readme-design/cover.png" width="936" alt="TillTape. A roll of receipt paper unrolls, with the total highlighted.">
+</picture>
 
 Offline receipt recognition for iOS and macOS. Photos and text never leave the device.
 
