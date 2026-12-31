@@ -1,0 +1,21 @@
+{
+  "language": "id",
+  "name": "Indonesian",
+  "totalLabels": [
+    "total",
+    "total bayar",
+    "total belanja",
+    "jumlah",
+    "grand total"
+  ],
+  "subtotalLabels": [
+    "subtotal",
+    "sub total"
+  ],
+  "orientationHints": [
+    "tunai",
+    "kembali",
+    "kembalian",
+    "bayar"
+  ]
+}

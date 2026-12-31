@@ -1,0 +1,18 @@
+{
+  "country": "ID",
+  "alpha3": "IDN",
+  "name": "Indonesia",
+  "currency": "IDR",
+  "languages": [
+    "id",
+    "en"
+  ],
+  "taxLabels": [
+    "pajak",
+    "ppn",
+    "pb1"
+  ],
+  "addressPatterns": {
+    "postcode": "(?<!\\d)(\\d{5})[\\s.]*(?:Indonesia)?[\\s.]*$"
+  }
+}

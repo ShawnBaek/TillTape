@@ -1,0 +1,736 @@
+[
+ {
+  "country": "US",
+  "rows": [
+   [
+    "HARBOR DINER"
+   ],
+   [
+    "10/26/2026 12:41 PM"
+   ],
+   [
+    "2 Pancakes",
+    "$18.00"
+   ],
+   [
+    "1 Coffee",
+    "$4.50"
+   ],
+   [
+    "Subtotal",
+    "$22.50"
+   ],
+   [
+    "Tax",
+    "$2.00"
+   ],
+   [
+    "TOTAL",
+    "$24.50"
+   ],
+   [
+    "Cash",
+    "$30.00"
+   ],
+   [
+    "Change",
+    "$5.50"
+   ]
+  ],
+  "expected": {
+   "total": 24.5,
+   "currency": "USD",
+   "date": "2026-10-26",
+   "merchant": "HARBOR DINER",
+   "items": [
+    {
+     "name": "Pancakes",
+     "price": 18,
+     "quantity": 2
+    },
+    {
+     "name": "Coffee",
+     "price": 4.5,
+     "quantity": 1
+    }
+   ]
+  }
+ },
+ {
+  "country": "GB",
+  "rows": [
+   [
+    "THE CORNER CAFE"
+   ],
+   [
+    "26/10/2026 09:15"
+   ],
+   [
+    "Tea",
+    "£2.80"
+   ],
+   [
+    "Scone",
+    "£3.40"
+   ],
+   [
+    "Subtotal",
+    "£6.20"
+   ],
+   [
+    "VAT",
+    "£1.03"
+   ],
+   [
+    "Amount due",
+    "£6.20"
+   ],
+   [
+    "Visa",
+    "£6.20"
+   ]
+  ],
+  "expected": {
+   "total": 6.2,
+   "currency": "GBP",
+   "date": "2026-10-26",
+   "merchant": "THE CORNER CAFE",
+   "items": [
+    {
+     "name": "Tea",
+     "price": 2.8,
+     "quantity": 1
+    },
+    {
+     "name": "Scone",
+     "price": 3.4,
+     "quantity": 1
+    }
+   ]
+  }
+ },
+ {
+  "country": "DE",
+  "rows": [
+   [
+    "BÄCKEREI SONNE"
+   ],
+   [
+    "26.10.2026 08:05"
+   ],
+   [
+    "Brötchen",
+    "1,20 €"
+   ],
+   [
+    "Apfelkuchen",
+    "3,50 €"
+   ],
+   [
+    "Zwischensumme",
+    "4,70 €"
+   ],
+   [
+    "MwSt 7%",
+    "0,31 €"
+   ],
+   [
+    "Gesamtbetrag",
+    "4,70 €"
+   ],
+   [
+    "Bar",
+    "10,00 €"
+   ],
+   [
+    "Rückgeld",
+    "5,30 €"
+   ]
+  ],
+  "expected": {
+   "total": 4.7,
+   "currency": "EUR",
+   "date": "2026-10-26",
+   "merchant": "BÄCKEREI SONNE",
+   "items": [
+    {
+     "name": "Brötchen",
+     "price": 1.2,
+     "quantity": 1
+    },
+    {
+     "name": "Apfelkuchen",
+     "price": 3.5,
+     "quantity": 1
+    }
+   ]
+  }
+ },
+ {
+  "country": "FR",
+  "rows": [
+   [
+    "LE PETIT BISTRO"
+   ],
+   [
+    "26/10/2026 20:10"
+   ],
+   [
+    "Soupe du jour",
+    "7,50 €"
+   ],
+   [
+    "Steak frites",
+    "18,90 €"
+   ],
+   [
+    "Sous-total",
+    "26,40 €"
+   ],
+   [
+    "TVA 10%",
+    "2,40 €"
+   ],
+   [
+    "Total à payer",
+    "26,40 €"
+   ]
+  ],
+  "expected": {
+   "total": 26.4,
+   "currency": "EUR",
+   "date": "2026-10-26",
+   "merchant": "LE PETIT BISTRO",
+   "items": [
+    {
+     "name": "Soupe du jour",
+     "price": 7.5,
+     "quantity": 1
+    },
+    {
+     "name": "Steak frites",
+     "price": 18.9,
+     "quantity": 1
+    }
+   ]
+  }
+ },
+ {
+  "country": "IT",
+  "rows": [
+   [
+    "TRATTORIA LUNA"
+   ],
+   [
+    "26/10/2026 21:30"
+   ],
+   [
+    "Lasagne",
+    "11,00 €"
+   ],
+   [
+    "Tiramisù",
+    "5,50 €"
+   ],
+   [
+    "Subtotale",
+    "16,50 €"
+   ],
+   [
+    "IVA 10%",
+    "1,50 €"
+   ],
+   [
+    "Totale",
+    "16,50 €"
+   ]
+  ],
+  "expected": {
+   "total": 16.5,
+   "currency": "EUR",
+   "date": "2026-10-26",
+   "merchant": "TRATTORIA LUNA",
+   "items": [
+    {
+     "name": "Lasagne",
+     "price": 11,
+     "quantity": 1
+    },
+    {
+     "name": "Tiramisù",
+     "price": 5.5,
+     "quantity": 1
+    }
+   ]
+  }
+ },
+ {
+  "country": "ES",
+  "rows": [
+   [
+    "CASA MARINA"
+   ],
+   [
+    "26/10/2026 14:20"
+   ],
+   [
+    "Paella",
+    "14,00 €"
+   ],
+   [
+    "Agua",
+    "2,00 €"
+   ],
+   [
+    "Subtotal",
+    "16,00 €"
+   ],
+   [
+    "IVA 10%",
+    "1,45 €"
+   ],
+   [
+    "Total a pagar",
+    "16,00 €"
+   ]
+  ],
+  "expected": {
+   "total": 16.0,
+   "currency": "EUR",
+   "date": "2026-10-26",
+   "merchant": "CASA MARINA",
+   "items": [
+    {
+     "name": "Paella",
+     "price": 14,
+     "quantity": 1
+    },
+    {
+     "name": "Agua",
+     "price": 2,
+     "quantity": 1
+    }
+   ]
+  }
+ },
+ {
+  "country": "KR",
+  "rows": [
+   [
+    "여행 카페"
+   ],
+   [
+    "2026-10-26 12:41"
+   ],
+   [
+    "아메리카노 2",
+    "9,000"
+   ],
+   [
+    "치즈케이크 1",
+    "6,500"
+   ],
+   [
+    "소 계",
+    "15,500"
+   ],
+   [
+    "부가세",
+    "1,409"
+   ],
+   [
+    "합 계",
+    "15,500"
+   ],
+   [
+    "받은금액",
+    "20,000"
+   ],
+   [
+    "거스름돈",
+    "4,500"
+   ]
+  ],
+  "expected": {
+   "total": 15500,
+   "currency": "KRW",
+   "date": "2026-10-26",
+   "merchant": "여행 카페",
+   "items": [
+    {
+     "name": "아메리카노",
+     "price": 9000,
+     "quantity": 2
+    },
+    {
+     "name": "치즈케이크",
+     "price": 6500,
+     "quantity": 1
+    }
+   ]
+  }
+ },
+ {
+  "country": "JP",
+  "rows": [
+   [
+    "さくら食堂"
+   ],
+   [
+    "2026年10月26日 18:22"
+   ],
+   [
+    "ラーメン",
+    "¥980"
+   ],
+   [
+    "餃子",
+    "¥420"
+   ],
+   [
+    "小計",
+    "¥1,400"
+   ],
+   [
+    "消費税",
+    "¥140"
+   ],
+   [
+    "合計",
+    "¥1,540"
+   ],
+   [
+    "お預り",
+    "¥2,000"
+   ],
+   [
+    "お釣り",
+    "¥460"
+   ]
+  ],
+  "expected": {
+   "total": 1540,
+   "currency": "JPY",
+   "date": "2026-10-26",
+   "merchant": "さくら食堂",
+   "items": [
+    {
+     "name": "ラーメン",
+     "price": 980,
+     "quantity": 1
+    },
+    {
+     "name": "餃子",
+     "price": 420,
+     "quantity": 1
+    }
+   ]
+  }
+ },
+ {
+  "country": "CN",
+  "rows": [
+   [
+    "江南小馆"
+   ],
+   [
+    "2026-10-26 19:05"
+   ],
+   [
+    "牛肉面",
+    "¥32.00"
+   ],
+   [
+    "绿茶",
+    "¥8.00"
+   ],
+   [
+    "小计",
+    "¥40.00"
+   ],
+   [
+    "优惠",
+    "¥4.00"
+   ],
+   [
+    "合计",
+    "¥36.00"
+   ]
+  ],
+  "expected": {
+   "total": 36,
+   "currency": "CNY",
+   "date": "2026-10-26",
+   "merchant": "江南小馆",
+   "items": [
+    {
+     "name": "牛肉面",
+     "price": 32,
+     "quantity": 1
+    },
+    {
+     "name": "绿茶",
+     "price": 8,
+     "quantity": 1
+    }
+   ]
+  }
+ },
+ {
+  "country": "VN",
+  "rows": [
+   [
+    "PHỞ HÀ NỘI"
+   ],
+   [
+    "26/10/2026 11:50"
+   ],
+   [
+    "Phở bò",
+    "65.000 ₫"
+   ],
+   [
+    "Cà phê sữa",
+    "35.000 ₫"
+   ],
+   [
+    "Tạm tính",
+    "100.000 ₫"
+   ],
+   [
+    "VAT 8%",
+    "8.000 ₫"
+   ],
+   [
+    "Tổng cộng",
+    "108.000 ₫"
+   ]
+  ],
+  "expected": {
+   "total": 108000,
+   "currency": "VND",
+   "date": "2026-10-26",
+   "merchant": "PHỞ HÀ NỘI",
+   "items": [
+    {
+     "name": "Phở bò",
+     "price": 65000,
+     "quantity": 1
+    },
+    {
+     "name": "Cà phê sữa",
+     "price": 35000,
+     "quantity": 1
+    }
+   ]
+  }
+ },
+ {
+  "country": "TH",
+  "rows": [
+   [
+    "ครัวบ้านสวน"
+   ],
+   [
+    "26/10/2026 13:00"
+   ],
+   [
+    "ผัดไทย",
+    "120.00"
+   ],
+   [
+    "ชาเย็น",
+    "45.00"
+   ],
+   [
+    "รวม",
+    "165.00"
+   ],
+   [
+    "VAT 7%",
+    "11.55"
+   ],
+   [
+    "ยอดสุทธิ",
+    "176.55"
+   ]
+  ],
+  "expected": {
+   "total": 176.55,
+   "currency": "THB",
+   "date": "2026-10-26",
+   "merchant": "ครัวบ้านสวน",
+   "items": [
+    {
+     "name": "ผัดไทย",
+     "price": 120,
+     "quantity": 1
+    },
+    {
+     "name": "ชาเย็น",
+     "price": 45,
+     "quantity": 1
+    }
+   ]
+  }
+ },
+ {
+  "country": "SG",
+  "rows": [
+   [
+    "KOPI HOUSE"
+   ],
+   [
+    "2026-10-26 08:30"
+   ],
+   [
+    "Kaya Toast",
+    "S$3.20"
+   ],
+   [
+    "Kopi",
+    "S$1.80"
+   ],
+   [
+    "Subtotal",
+    "S$5.00"
+   ],
+   [
+    "GST 9%",
+    "S$0.45"
+   ],
+   [
+    "Grand total",
+    "S$5.45"
+   ]
+  ],
+  "expected": {
+   "total": 5.45,
+   "currency": "SGD",
+   "date": "2026-10-26",
+   "merchant": "KOPI HOUSE",
+   "items": [
+    {
+     "name": "Kaya Toast",
+     "price": 3.2,
+     "quantity": 1
+    },
+    {
+     "name": "Kopi",
+     "price": 1.8,
+     "quantity": 1
+    }
+   ]
+  }
+ },
+ {
+  "country": "ID",
+  "rows": [
+   [
+    "WARUNG BALI"
+   ],
+   [
+    "26-10-2026 12:10"
+   ],
+   [
+    "Nasi Goreng",
+    "45.000"
+   ],
+   [
+    "Es Teh",
+    "10.000"
+   ],
+   [
+    "Subtotal",
+    "55.000"
+   ],
+   [
+    "Pajak 10%",
+    "5.500"
+   ],
+   [
+    "TOTAL",
+    "60.500"
+   ],
+   [
+    "Tunai",
+    "100.000"
+   ],
+   [
+    "Kembali",
+    "39.500"
+   ]
+  ],
+  "expected": {
+   "total": 60500,
+   "currency": "IDR",
+   "date": "2026-10-26",
+   "merchant": "WARUNG BALI",
+   "items": [
+    {
+     "name": "Nasi Goreng",
+     "price": 45000,
+     "quantity": 1
+    },
+    {
+     "name": "Es Teh",
+     "price": 10000,
+     "quantity": 1
+    }
+   ]
+  }
+ },
+ {
+  "country": "MY",
+  "rows": [
+   [
+    "KEDAI MAJU"
+   ],
+   [
+    "26/10/2026 17:45"
+   ],
+   [
+    "Nasi Lemak",
+    "RM 8.50"
+   ],
+   [
+    "Teh Tarik",
+    "RM 2.50"
+   ],
+   [
+    "Subtotal",
+    "RM 11.00"
+   ],
+   [
+    "SST 6%",
+    "RM 0.66"
+   ],
+   [
+    "Rounding",
+    "-0.01"
+   ],
+   [
+    "Total",
+    "RM 11.65"
+   ]
+  ],
+  "expected": {
+   "total": 11.65,
+   "currency": "MYR",
+   "date": "2026-10-26",
+   "merchant": "KEDAI MAJU",
+   "items": [
+    {
+     "name": "Nasi Lemak",
+     "price": 8.5,
+     "quantity": 1
+    },
+    {
+     "name": "Teh Tarik",
+     "price": 2.5,
+     "quantity": 1
+    }
+   ]
+  }
+ }
+]

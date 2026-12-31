@@ -1,0 +1,18 @@
+{
+  "country": "CN",
+  "alpha3": "CHN",
+  "name": "China",
+  "currency": "CNY",
+  "languages": [
+    "zh-Hans"
+  ],
+  "taxLabels": [
+    "税额"
+  ],
+  "addressPatterns": {
+    "postcode": "(?<!\\d)(\\d{6})(?!\\d)",
+    "region": "(\\p{Han}{2,3}省|\\p{Han}{2,6}自治区|(?:北京|上海|天津|重庆)市)",
+    "locality": "(?:省|自治区)\\s*(\\p{Han}{2,5}?市)",
+    "district": "市\\s*(\\p{Han}{1,4}?[区县])"
+  }
+}

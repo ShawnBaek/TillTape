@@ -1,0 +1,13 @@
+{
+  "language": "fr",
+  "name": "French",
+  "totalLabels": [
+    "total",
+    "total à payer",
+    "montant dû",
+    "à payer"
+  ],
+  "subtotalLabels": [
+    "sous-total"
+  ]
+}

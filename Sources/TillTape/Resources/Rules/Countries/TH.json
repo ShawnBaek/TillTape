@@ -1,0 +1,16 @@
+{
+  "country": "TH",
+  "alpha3": "THA",
+  "name": "Thailand",
+  "currency": "THB",
+  "languages": [
+    "th"
+  ],
+  "taxLabels": [
+    "VAT",
+    "ภาษีมูลค่าเพิ่ม"
+  ],
+  "addressPatterns": {
+    "postcode": "(?<!\\d)(\\d{5})[\\s.]*(?:Thailand|ประเทศไทย)?[\\s.]*$"
+  }
+}

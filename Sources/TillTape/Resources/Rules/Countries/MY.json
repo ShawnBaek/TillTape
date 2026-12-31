@@ -1,0 +1,19 @@
+{
+  "country": "MY",
+  "alpha3": "MYS",
+  "name": "Malaysia",
+  "currency": "MYR",
+  "languages": [
+    "ms",
+    "en"
+  ],
+  "taxLabels": [
+    "gst",
+    "sst"
+  ],
+  "addressPatterns": {
+    "postcode": "(?<![\\d-])(\\d{5})(?!\\d)",
+    "locality": "(?<!\\d)\\d{5}\\s+(\\p{L}[\\p{L} .'-]*?)(?=\\s*(?:,|\\.?\\s*$)|\\s+(?:Johor(?!\\s*Bah)|Kedah|Kelantan|Melaka|Malacca|Negeri Sembilan|Pahang|Perak|Perlis|Penang|Pulau Pinang|Sabah|Sarawak|Selangor|Terengganu)\\b)",
+    "region": "\\b(Johor(?!\\s*Bah)|Kedah|Kelantan|Melaka|Malacca|Negeri Sembilan|Pahang|Perak|Perlis|Penang|Pulau Pinang|Sabah|Sarawak|Selangor|Terengganu)\\b(?:\\s+Darul\\s+\\w+|\\s+D\\.?\\s?E\\.?)?[\\s,.]*(?:Malaysia)?[\\s.]*$"
+  }
+}

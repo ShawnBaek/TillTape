@@ -1,0 +1,11 @@
+{
+  "language": "es",
+  "name": "Spanish",
+  "totalLabels": [
+    "total",
+    "total a pagar",
+    "importe total",
+    "a pagar"
+  ],
+  "subtotalLabels": []
+}

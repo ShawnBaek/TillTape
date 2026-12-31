@@ -1,0 +1,15 @@
+{
+  "country": "SG",
+  "alpha3": "SGP",
+  "name": "Singapore",
+  "currency": "SGD",
+  "languages": [
+    "en"
+  ],
+  "taxLabels": [
+    "GST"
+  ],
+  "addressPatterns": {
+    "postcode": "\\b(?:Singapore|S)\\s*\\(?(\\d{6})\\b"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "country": "IT",
+  "alpha3": "ITA",
+  "name": "Italy",
+  "currency": "EUR",
+  "languages": [
+    "it"
+  ],
+  "taxLabels": [
+    "IVA"
+  ],
+  "addressPatterns": {
+    "postcode": "(?<![\\d-])(\\d{5})(?!\\d)",
+    "locality": "(?<!\\d)\\d{5}\\s+(\\p{L}[\\p{L} .'-]*?)(?=\\s+\\(?[A-Z]{2}\\)?\\s*(?:,|$)|\\s*(?:,|$))",
+    "region": "\\d{5}\\s+\\p{L}[\\p{L} .'-]*?\\s+\\(?([A-Z]{2})\\)?\\s*(?:,|$)"
+  }
+}

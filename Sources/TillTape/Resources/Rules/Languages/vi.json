@@ -1,0 +1,13 @@
+{
+  "language": "vi",
+  "name": "Vietnamese",
+  "totalLabels": [
+    "tổng cộng",
+    "thành tiền",
+    "tổng thanh toán",
+    "số tiền phải trả"
+  ],
+  "subtotalLabels": [
+    "tạm tính"
+  ]
+}

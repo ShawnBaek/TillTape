@@ -1,0 +1,210 @@
+import Testing
+
+@testable import TillTape
+
+@Suite("Receipt total check against OCR")
+struct ReceiptTotalVerifierTests {
+    @Test("A total that OCR found stands")
+    func keepsPrintedTotal() {
+        #expect(
+            ReceiptTotalVerifier.correctedTotal(156_000, ocrLines: ["Total 156,000", "1,560,000"])
+                == nil
+        )
+    }
+
+    @Test("A total with a digit added becomes the printed amount; with one dropped it stands")
+    func correctsTenfold() {
+        let lines = ["Subtotal 141,818", "Total 156,000"]
+        #expect(ReceiptTotalVerifier.correctedTotal(1_560_000, ocrLines: lines) == 156_000)
+        #expect(ReceiptTotalVerifier.correctedTotal(15_600, ocrLines: lines) == nil)
+    }
+
+    @Test("A total with one changed digit stands, as OCR misreads digits too")
+    func keepsOneDigitDifference() {
+        #expect(ReceiptTotalVerifier.correctedTotal(38_000, ocrLines: ["TOTAL 35,000"]) == nil)
+    }
+
+    @Test("Barcodes and other long digit runs are not amounts")
+    func skipsLongDigitRuns() {
+        let lines = ["합계 27,640", "2023051710096669000276406161", "8801068912821"]
+        #expect(ReceiptTotalVerifier.amount("2023051710096669000276406161") == nil)
+        #expect(ReceiptTotalVerifier.correctedTotal(276_400, ocrLines: lines) == 27_640)
+        #expect(ReceiptTotalVerifier.correctedTotal(1e30, ocrLines: lines) == nil)
+    }
+
+    @Test("A total stands when no printed amount is a tenth of it")
+    func keepsAmbiguousTotal() {
+        #expect(ReceiptTotalVerifier.correctedTotal(52_000, ocrLines: ["51,300", "46,636"]) == nil)
+        #expect(
+            ReceiptTotalVerifier.correctedTotal(15_700, ocrLines: ["156,000", "1,560"]) == nil
+        )
+        #expect(ReceiptTotalVerifier.correctedTotal(12, ocrLines: []) == nil)
+    }
+
+    @Test(
+        "A total printed with another country's digit grouping stands",
+        arguments: [
+            (1_234.56, ["TOTAL 1 234,56", "12.345,60"]),
+            (1_234.5, ["Total CHF 1'234.50", "123.45"]),
+            (123_456.0, ["Grand Total 1,23,456.00", "12,345.60"]),
+            (1.25, ["Total KWD 1.250", "12.50"]),
+            (12_500.0, ["合計 ¥12,500", "お預り ¥125,000"]),
+        ]
+    )
+    func keepsTotalInOtherGrouping(total: Double, lines: [String]) {
+        #expect(ReceiptTotalVerifier.correctedTotal(total, ocrLines: lines) == nil)
+    }
+
+    @Test(
+        "Printed numbers read as amounts",
+        arguments: [
+            ("60.000", 60_000.0), ("1,234,567", 1_234_567.0), ("8.90", 8.9), ("1.234,56", 1_234.56),
+            ("909", 909.0), ("1,234.56", 1_234.56), ("12,50", 12.5), ("0.99", 0.99),
+        ]
+    )
+    func readsAmounts(token: String, amount: Double) {
+        #expect(ReceiptTotalVerifier.amount(token) == amount)
+    }
+
+    @Test("A number whose groups are not thousands is not an amount")
+    func rejectsOtherNumbers() {
+        #expect(ReceiptTotalVerifier.amount("12.3456") == nil)
+    }
+
+    @Test(
+        "Digits inside a longer number do not keep a total without its decimal mark",
+        arguments: [
+            ["Coffee 4.50", "Cake 38.15", "TOTAL 42 65", "REF 114265"],
+            ["Total 542 65", "Card $42.65", "Tax 3.10"],
+            ["Total 842.65", "Card $42.65", "Tax 3.10"],
+            ["Total 542 65", "Card $42 65", "Tax 3.10", "Item 9.90"],
+        ]
+    )
+    func restoresDecimalMarkBesideLongerNumber(lines: [String]) {
+        #expect(ReceiptTotalVerifier.correctedTotal(4_265, ocrLines: lines) == 42.65)
+    }
+
+    @Test(
+        "A total printed as a number of its own stands beside the same digits with two decimals",
+        arguments: [
+            ["Total 4 265,00", "Item 42,65"],
+            ["Total 4'265", "Item 42.65"],
+        ]
+    )
+    func keepsTotalPrintedInGroups(lines: [String]) {
+        #expect(ReceiptTotalVerifier.correctedTotal(4_265, ocrLines: lines) == nil)
+    }
+
+    @Test("A total without its decimal mark becomes the amount printed with two decimals")
+    func restoresDecimalMark() {
+        #expect(
+            ReceiptTotalVerifier.correctedTotal(
+                12_720.0,
+                ocrLines: ["SUBTOTAL 120.00", "TOTAL 127.20", "CASH 150.00"]
+            ) == 127.2
+        )
+        #expect(
+            ReceiptTotalVerifier.correctedTotal(1_250.0, ocrLines: ["TOTAL 12,50"]) == 12.5
+        )
+    }
+
+    @Test(
+        "A total whose decimal mark was read as a space becomes that amount",
+        arguments: [
+            (4_265.0, ["Coffee 4.50", "Cake 38.15", "Total Amount $42 65"], 42.65),
+            (4_265.0, ["Coffee 4.50", "Total Amount $42 65", "CARD $42.65"], 42.65),
+            (4_265.0, ["Coffee 4.50", "Cake 38.15", "TOTAL 42 65", "CARD 42 65"], 42.65),
+            (126_140.0, ["Room 1,200.00", "Tax 61.40", "TOTAL 1,261 40"], 1_261.4),
+            (4_205.0, ["Coffee 4.50", "Cake 37.55", "TOTAL 42 05"], 42.05),
+        ]
+    )
+    func restoresDecimalMarkReadAsSpace(total: Double, lines: [String], printed: Double) {
+        #expect(ReceiptTotalVerifier.correctedTotal(total, ocrLines: lines) == printed)
+    }
+
+    @Test(
+        "A total stands when a number, a space and two digits is not its amount",
+        arguments: [
+            (4_265.0, ["Coffee 4.50", "TOTAL 42 65"]),
+            (4_265.0, ["Coffee 4,500", "Cake 38,150", "TOTAL 42 65"]),
+            (4_265.0, ["Coffee 4.50", "Cake 38.15", "TOTAL 4 265"]),
+            (4_265.0, ["Coffee 4.50", "Cake 38.15", "QTY 42 65", "TOTAL 4,265"]),
+            (4_265.0, ["Coffee 4.50", "Cake 38.15", "TOTAL 42  65"]),
+            (4_265.0, ["Coffee 4.50", "Cake 38.15", "TOTAL 42 650"]),
+            (4_265.0, ["Coffee 4.50", "Cake 38.15", "TOTAL 4.2 65"]),
+            (4_265.5, ["Coffee 4.50", "Cake 38.15", "TOTAL 42 65"]),
+        ]
+    )
+    func keepsTotalWithoutSplitEvidence(total: Double, lines: [String]) {
+        #expect(ReceiptTotalVerifier.correctedTotal(total, ocrLines: lines) == nil)
+    }
+
+    @Test("Every reading replaces a total that lost its decimal mark and keeps its currency")
+    @MainActor
+    func printedTotalEventKeepsCurrency() {
+        let lines = ["Coffee 4.50", "Cake 38.15", "Total Amount $42 65"]
+        var draft = ReceiptExtractionDraft()
+        draft.apply(ReceiptExtractionEvent(kind: .total, currencyCode: "SGD", totalPrice: 4_265))
+
+        let event = ReceiptAnalyzer.printedTotalEvent(for: draft, ocrLines: lines)
+        #expect(event?.totalPrice == 42.65)
+        if let event { draft.apply(event) }
+        #expect(draft.totalPrice == 42.65)
+        #expect(draft.currencyCode == "SGD")
+        #expect(ReceiptAnalyzer.printedTotalEvent(for: draft, ocrLines: lines) == nil)
+    }
+
+    @Test("A split amount is found once per printing, whatever comes before it")
+    func findsSplitAmounts() {
+        #expect(ReceiptTotalVerifier.splitAmountRanges(in: "1 42 65", key: 4_265).count == 1)
+        #expect(ReceiptTotalVerifier.splitAmountRanges(in: "$42 65 $42 65", key: 4_265).count == 2)
+        #expect(ReceiptTotalVerifier.splitAmountRanges(in: "42 65", key: 4_266).isEmpty)
+        #expect(ReceiptTotalVerifier.splitAmountRanges(in: "12.50 65", key: 1_265).isEmpty)
+        #expect(ReceiptTotalVerifier.splitAmountRanges(in: "RM42 65", key: 4_265).count == 1)
+    }
+
+    @Test(
+        "Numbers in a date, a time or a product code are not a split amount",
+        arguments: [
+            ("18/01/2018 17:09:21", 201_817), ("22 Mar 18 12:44 PM", 1_812),
+            ("Start: 20/11/2017 03 PM", 201_703), ("YE44 35W TRACK", 4_435), ("VAT 42 65%", 4_265),
+        ]
+    )
+    func ignoresDatesAndCodes(line: String, key: Int) {
+        #expect(ReceiptTotalVerifier.splitAmountRanges(in: line, key: key).isEmpty)
+    }
+
+    @Test(
+        "A total stands when no amount with two decimals has its digits",
+        arguments: [
+            (12_720.0, ["TOTAL 12.720"]),
+            (12_720.0, ["TOTAL 12,720", "TAX 127.20"]),
+            (12_720.0, ["TOTAL 1,272.0"]),
+            (2_400.0, ["Pivo 24,00", "CELKEM 2 400,00"]),
+            (3_500.0, ["Pad Thai 35.00", "TOTAL 3, 500.00"]),
+            (120_000.0, ["Room 1,200.00", "TOTAL 1,20,000.00"]),
+            (127.2, ["TOTAL 127.20"]),
+            (12_720.5, ["TOTAL 127.20"]),
+        ]
+    )
+    func keepsTotalWithoutDecimalEvidence(total: Double, lines: [String]) {
+        #expect(ReceiptTotalVerifier.correctedTotal(total, ocrLines: lines) == nil)
+    }
+
+    @Test("A thousands group that OCR set apart with a space is one amount")
+    func spacedThousands() {
+        #expect(ReceiptTotalVerifier.amounts(in: ["합계: 6, 940"])[694000] == 6940)
+        #expect(ReceiptTotalVerifier.amounts(in: ["1, 234, 567"])[123_456_700] == 1_234_567)
+        #expect(ReceiptTotalVerifier.amounts(in: ["2, 40"])[24000] == nil)
+    }
+
+    @Test("Decimals that OCR set apart with a space belong to their amount")
+    func joinsDecimalsAfterASpace() {
+        #expect(ReceiptTotalVerifier.amounts(in: ["TOTALE COMPLESSIVO 5, 57"])[557] == 5.57)
+        #expect(ReceiptTotalVerifier.amounts(in: ["Total (SGD) 2. 20"])[220] == 2.2)
+        #expect(ReceiptTotalVerifier.amounts(in: ["TOTAL 1.234, 56"])[123_456] == 1234.56)
+        #expect(ReceiptTotalVerifier.joiningDecimals("26. 04. 2026") == "26. 04. 2026")
+        #expect(ReceiptTotalVerifier.joiningDecimals("1.50, 25") == "1.50, 25")
+        #expect(ReceiptTotalVerifier.joiningDecimals("2, 405") == "2, 405")
+    }
+}

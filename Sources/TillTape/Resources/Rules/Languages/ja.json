@@ -1,0 +1,14 @@
+{
+  "language": "ja",
+  "name": "Japanese",
+  "totalLabels": [
+    "合計",
+    "総額",
+    "お会計",
+    "支払金額",
+    "ご請求額"
+  ],
+  "subtotalLabels": [
+    "小計"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "country": "ES",
+  "alpha3": "ESP",
+  "name": "Spain",
+  "currency": "EUR",
+  "languages": [
+    "es"
+  ],
+  "taxLabels": [
+    "IVA"
+  ],
+  "addressPatterns": {
+    "postcode": "(?<![\\d-])(\\d{5})(?!\\d)",
+    "locality": "(?<!\\d)\\d{5}\\s+(\\p{L}[\\p{L} .'-]*)"
+  }
+}

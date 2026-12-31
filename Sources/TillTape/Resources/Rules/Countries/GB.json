@@ -1,0 +1,16 @@
+{
+  "country": "GB",
+  "alpha3": "GBR",
+  "name": "United Kingdom",
+  "currency": "GBP",
+  "languages": [
+    "en"
+  ],
+  "taxLabels": [
+    "VAT"
+  ],
+  "addressPatterns": {
+    "postcode": "\\b([A-Z]{1,2}\\d[A-Z\\d]?\\s*\\d[A-Z]{2})\\b",
+    "locality": "(\\p{L}[\\p{L} '-]*),?\\s+[A-Z]{1,2}\\d[A-Z\\d]?\\s*\\d[A-Z]{2}\\b"
+  }
+}

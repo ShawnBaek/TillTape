@@ -1,0 +1,17 @@
+{
+  "language": "ms",
+  "name": "Malay",
+  "totalLabels": [
+    "jumlah",
+    "jumlah besar",
+    "jumlah bayaran"
+  ],
+  "subtotalLabels": [
+    "jumlah kecil"
+  ],
+  "orientationHints": [
+    "tunai",
+    "baki",
+    "resit"
+  ]
+}

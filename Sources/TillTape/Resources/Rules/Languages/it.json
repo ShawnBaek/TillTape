@@ -1,0 +1,12 @@
+{
+  "language": "it",
+  "name": "Italian",
+  "totalLabels": [
+    "totale",
+    "totale da pagare",
+    "importo"
+  ],
+  "subtotalLabels": [
+    "subtotale"
+  ]
+}

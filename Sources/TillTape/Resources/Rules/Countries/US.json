@@ -1,0 +1,17 @@
+{
+  "country": "US",
+  "alpha3": "USA",
+  "name": "United States",
+  "currency": "USD",
+  "languages": [
+    "en"
+  ],
+  "taxLabels": [
+    "tax"
+  ],
+  "addressPatterns": {
+    "postcode": "\\b[A-Z]{2}\\s+(\\d{5}(?:-\\d{4})?)\\b",
+    "region": ",?\\s([A-Z]{2})\\s+\\d{5}(?:-\\d{4})?\\b",
+    "locality": "(\\p{L}[\\p{L} .'-]*),\\s*[A-Z]{2}\\s+\\d{5}\\b"
+  }
+}

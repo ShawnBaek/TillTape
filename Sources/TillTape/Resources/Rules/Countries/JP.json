@@ -1,0 +1,17 @@
+{
+  "country": "JP",
+  "alpha3": "JPN",
+  "name": "Japan",
+  "currency": "JPY",
+  "languages": [
+    "ja"
+  ],
+  "taxLabels": [
+    "消費税"
+  ],
+  "addressPatterns": {
+    "postcode": "(?<![\\d-])(\\d{3}-\\d{4})(?![\\d-])",
+    "region": "(東京都|北海道|(?:京都|大阪)府|\\p{Han}{2,3}県)",
+    "locality": "(?:東京都|北海道|(?:京都|大阪)府|\\p{Han}{2,3}県)\\s*([\\p{Han}\\p{Hiragana}\\p{Katakana}ー]{1,6}?[市区町村])"
+  }
+}

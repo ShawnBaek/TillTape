@@ -1,0 +1,124 @@
+# TillTape
+
+Offline receipt recognition for iOS and macOS. Photos and text never leave the device.
+
+> Private and unreleased. No license has been chosen yet.
+
+Text is read with Vision and structured with Apple's on-device model, so it needs iOS 27 or
+macOS 27 on a device with Apple Intelligence turned on. The system downloads that model once;
+recognition itself uses no network.
+
+## Modules
+
+| Module | Purpose |
+|---|---|
+| `TillTape` | Recognition. No UI, no user-facing text. |
+| `TillTapeUI` | Optional SwiftUI view for choosing receipt lines, with replaceable highlights. |
+| `tilltape-eval` | Measures accuracy per country. |
+
+```swift
+for try await update in ReceiptAnalyzer().streamReceipt(from: cgImage) {
+    // update.ocr: line positions, update.event: the field just found, update.receiptModel: so far
+}
+```
+
+`streamReceipt` also takes the photo's orientation, lines the user highlighted, a currency to prefer
+when only a shared symbol such as `$` is printed, and whether the model reads text, the photo or
+both.
+
+## How a photo is read
+
+1. The outline of the paper is found and flattened, which undoes the angle of the photo.
+2. Vision reads the text. A sideways photo is turned, and one without a readable total is read again
+   enlarged and then unflattened.
+3. Pieces on one printed row are joined along the slope of the text, so a label keeps its amount.
+4. The on-device model fills in the receipt.
+5. Totals, dates, currencies and quantities are checked against the text, and corrected when it
+   proves them wrong.
+
+Highlights are placed on the photo as it was taken, not on the flattened copy.
+
+## Formats
+
+| Field | Standard |
+|---|---|
+| Date | ISO 8601 |
+| Currency | ISO 4217 |
+| Country | ISO 3166-1 |
+| Address | The `Address` object of [RFC 9553](https://www.rfc-editor.org/rfc/rfc9553.html#section-2.5.1) |
+
+`ReceiptModel.address` keeps the address as printed in `full`, and splits off the parts it can find:
+
+```json
+{
+  "full": "NO 2 & 4, JALAN BAYU 4, BANDAR SERI ALAM, 81750 MASAI, JOHOR",
+  "components": [
+    { "kind": "postcode", "value": "81750" },
+    { "kind": "region", "value": "JOHOR" },
+    { "kind": "locality", "value": "MASAI" }
+  ],
+  "countryCode": "MY"
+}
+```
+
+Parts that are not printed are left out, never guessed. Vietnam has no address patterns yet, so only
+`full` and `countryCode` are given. ISO 19160-4 also standardizes postal address components, but RFC
+9553 is free to read, already has a JSON form, and allows an address whose parts are unknown.
+
+## Your own UI
+
+- Change the color: `ReceiptLineSelector(...).tint(.yellow)`
+- Draw lines yourself: `ReceiptLineSelector(...) { line in line.path.stroke(.red) }`
+- Replace the screen: use `ReceiptOCRResult.selectableLines` and `ReceiptLineSelection` directly.
+
+## Accuracy, speed and size
+
+Every change is measured on receipts with known answers, and merges only if no country gets worse.
+`tilltape-eval` runs that check, and [CONTRIBUTING.md](CONTRIBUTING.md) explains the method and the
+limits.
+
+Reading alone (`--ocr`), on 155 public receipts with a Mac16,8 and macOS 27.2.1:
+
+| Country | Samples | Total was read | Total was on its label's row | Whole address was read exactly |
+|---|---|---|---|---|
+| Indonesia | 30 | 96.7% | 86.7% | No labels: blurred in the photos |
+| South Korea | 15 | 100% | 93.3% | 92.9% of 14 |
+| Malaysia | 15 | 100% | 86.7% | 85.7% of 14 |
+| United States | 10 | 90% | 90% | 100% of 8 |
+| United Kingdom | 10 | 100% | 90% | 75% of 4 |
+| Singapore | 10 | 100% | 90% | 75% of 8 |
+| Germany | 10 | 90% | 70% | 80% of 10 |
+| France | 10 | 100% | 100% | 88.9% of 9 |
+| Italy | 10 | 100% | 100% | 77.8% of 9 |
+| Spain | 10 | 90% | 90% | 88.9% of 9 |
+| Japan | 11 | 100% | 90.9% | 83.3% of 6 |
+| China | 10 | 100% | 90% | 100% of 2 |
+| Thailand | 3 | 100% | 66.7% | 100% of 1 |
+| Vietnam | 1 | 100% | 100% | No labels |
+
+One wrong character anywhere in an address counts as wrong. How far to trust these numbers:
+
+- Most countries have about ten receipts, so one receipt moves a number by ten points. Thailand and
+  Vietnam have too few to say anything.
+- Labels were added after looking at these same photos, and none of the photos is a holdout sample.
+  Expect less from new receipts.
+- The Korean addresses come from only a few shops.
+
+Speed and size:
+
+- Speed: 0.15 s per photo at the median, and 0.28 s or less for nine out of ten.
+- Size: about 410 KB added to an app, measured with `Scripts/measure-size.sh`.
+- **Not measured yet**: the finished receipt from the on-device model.
+
+## Contributing
+
+A country needs no Swift: a few JSON files and a test receipt. See
+[CONTRIBUTING.md](CONTRIBUTING.md). Sample photos are kept apart in `TillTapeSamples`, so apps that
+use TillTape do not download them. They come from public datasets credited in
+`TillTapeSamples/ATTRIBUTION.md`.
+
+## References
+
+- [Meet the Evaluations framework](https://developer.apple.com/videos/play/wwdc2026/298/), WWDC26:
+  evaluation-driven development, which checks every change against measured results. TillTape
+  follows the same idea, but does not use the framework itself.

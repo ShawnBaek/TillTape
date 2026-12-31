@@ -1,0 +1,16 @@
+{
+  "country": "DE",
+  "alpha3": "DEU",
+  "name": "Germany",
+  "currency": "EUR",
+  "languages": [
+    "de"
+  ],
+  "taxLabels": [
+    "MwSt"
+  ],
+  "addressPatterns": {
+    "postcode": "(?<![\\d-])(\\d{5})(?!\\d)",
+    "locality": "(?<!\\d)\\d{5}\\s+(\\p{L}[\\p{L} .'-]*)"
+  }
+}

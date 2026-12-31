@@ -1,0 +1,14 @@
+{
+  "language": "zh-Hans",
+  "name": "Simplified Chinese",
+  "totalLabels": [
+    "合计",
+    "总计",
+    "应付",
+    "实付",
+    "支付金额"
+  ],
+  "subtotalLabels": [
+    "小计"
+  ]
+}

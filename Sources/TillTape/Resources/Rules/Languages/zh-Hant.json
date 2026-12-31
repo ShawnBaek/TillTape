@@ -1,0 +1,14 @@
+{
+  "language": "zh-Hant",
+  "name": "Traditional Chinese",
+  "totalLabels": [
+    "合計",
+    "總計",
+    "應付",
+    "實付",
+    "支付金額"
+  ],
+  "subtotalLabels": [
+    "小計"
+  ]
+}

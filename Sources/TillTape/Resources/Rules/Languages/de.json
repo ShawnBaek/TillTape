@@ -1,0 +1,15 @@
+{
+  "language": "de",
+  "name": "German",
+  "totalLabels": [
+    "gesamt",
+    "gesamtbetrag",
+    "zu zahlen",
+    "Summe",
+    "Endbetrag",
+    "zu bezahlen"
+  ],
+  "subtotalLabels": [
+    "Zwischensumme"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "language": "tr",
+  "name": "Turkish",
+  "totalLabels": [
+    "toplam",
+    "genel toplam",
+    "ödenecek"
+  ],
+  "subtotalLabels": [
+    "ara toplam"
+  ]
+}

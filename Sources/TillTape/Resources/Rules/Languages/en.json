@@ -1,0 +1,27 @@
+{
+  "language": "en",
+  "name": "English",
+  "totalLabels": [
+    "total",
+    "grand total",
+    "amount due",
+    "amount paid",
+    "total sales",
+    "tot",
+    "balance due",
+    "balance to pay"
+  ],
+  "subtotalLabels": [
+    "subtotal",
+    "sub-total"
+  ],
+  "orientationHints": [
+    "amount",
+    "paid",
+    "visa",
+    "mastercard",
+    "receipt",
+    "invoice",
+    "cash"
+  ]
+}

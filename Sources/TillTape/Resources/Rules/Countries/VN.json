@@ -1,0 +1,12 @@
+{
+  "country": "VN",
+  "alpha3": "VNM",
+  "name": "Vietnam",
+  "currency": "VND",
+  "languages": [
+    "vi"
+  ],
+  "taxLabels": [
+    "VAT"
+  ]
+}

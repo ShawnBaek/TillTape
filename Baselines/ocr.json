@@ -1,0 +1,202 @@
+{
+  "device" : "Mac16,8",
+  "scores" : [
+    {
+      "correct" : {
+        "ocrAddress" : 2,
+        "ocrTotal" : 10,
+        "ocrTotalRow" : 9
+      },
+      "country" : "CN",
+      "graded" : {
+        "ocrAddress" : 2,
+        "ocrTotal" : 10,
+        "ocrTotalRow" : 10
+      },
+      "sampleCount" : 10
+    },
+    {
+      "correct" : {
+        "ocrAddress" : 8,
+        "ocrTotal" : 9,
+        "ocrTotalRow" : 7
+      },
+      "country" : "DE",
+      "graded" : {
+        "ocrAddress" : 10,
+        "ocrTotal" : 10,
+        "ocrTotalRow" : 10
+      },
+      "sampleCount" : 10
+    },
+    {
+      "correct" : {
+        "ocrAddress" : 8,
+        "ocrTotal" : 9,
+        "ocrTotalRow" : 9
+      },
+      "country" : "ES",
+      "graded" : {
+        "ocrAddress" : 9,
+        "ocrTotal" : 10,
+        "ocrTotalRow" : 10
+      },
+      "sampleCount" : 10
+    },
+    {
+      "correct" : {
+        "ocrAddress" : 8,
+        "ocrTotal" : 10,
+        "ocrTotalRow" : 10
+      },
+      "country" : "FR",
+      "graded" : {
+        "ocrAddress" : 9,
+        "ocrTotal" : 10,
+        "ocrTotalRow" : 10
+      },
+      "sampleCount" : 10
+    },
+    {
+      "correct" : {
+        "ocrAddress" : 3,
+        "ocrTotal" : 10,
+        "ocrTotalRow" : 9
+      },
+      "country" : "GB",
+      "graded" : {
+        "ocrAddress" : 4,
+        "ocrTotal" : 10,
+        "ocrTotalRow" : 10
+      },
+      "sampleCount" : 10
+    },
+    {
+      "correct" : {
+        "ocrTotal" : 29,
+        "ocrTotalRow" : 26
+      },
+      "country" : "ID",
+      "graded" : {
+        "ocrTotal" : 30,
+        "ocrTotalRow" : 30
+      },
+      "sampleCount" : 30
+    },
+    {
+      "correct" : {
+        "ocrAddress" : 7,
+        "ocrTotal" : 10,
+        "ocrTotalRow" : 10
+      },
+      "country" : "IT",
+      "graded" : {
+        "ocrAddress" : 9,
+        "ocrTotal" : 10,
+        "ocrTotalRow" : 10
+      },
+      "sampleCount" : 10
+    },
+    {
+      "correct" : {
+        "ocrAddress" : 5,
+        "ocrTotal" : 11,
+        "ocrTotalRow" : 10
+      },
+      "country" : "JP",
+      "graded" : {
+        "ocrAddress" : 6,
+        "ocrTotal" : 11,
+        "ocrTotalRow" : 11
+      },
+      "sampleCount" : 11
+    },
+    {
+      "correct" : {
+        "ocrAddress" : 13,
+        "ocrTotal" : 15,
+        "ocrTotalRow" : 14
+      },
+      "country" : "KR",
+      "graded" : {
+        "ocrAddress" : 14,
+        "ocrTotal" : 15,
+        "ocrTotalRow" : 15
+      },
+      "sampleCount" : 15
+    },
+    {
+      "correct" : {
+        "ocrAddress" : 12,
+        "ocrTotal" : 15,
+        "ocrTotalRow" : 13
+      },
+      "country" : "MY",
+      "graded" : {
+        "ocrAddress" : 14,
+        "ocrTotal" : 15,
+        "ocrTotalRow" : 15
+      },
+      "sampleCount" : 15
+    },
+    {
+      "correct" : {
+        "ocrAddress" : 6,
+        "ocrTotal" : 10,
+        "ocrTotalRow" : 9
+      },
+      "country" : "SG",
+      "graded" : {
+        "ocrAddress" : 8,
+        "ocrTotal" : 10,
+        "ocrTotalRow" : 10
+      },
+      "sampleCount" : 10
+    },
+    {
+      "correct" : {
+        "ocrAddress" : 1,
+        "ocrTotal" : 3,
+        "ocrTotalRow" : 2
+      },
+      "country" : "TH",
+      "graded" : {
+        "ocrAddress" : 1,
+        "ocrTotal" : 3,
+        "ocrTotalRow" : 3
+      },
+      "sampleCount" : 3
+    },
+    {
+      "correct" : {
+        "ocrAddress" : 8,
+        "ocrTotal" : 9,
+        "ocrTotalRow" : 9
+      },
+      "country" : "US",
+      "graded" : {
+        "ocrAddress" : 8,
+        "ocrTotal" : 10,
+        "ocrTotalRow" : 10
+      },
+      "sampleCount" : 10
+    },
+    {
+      "correct" : {
+        "ocrTotal" : 1,
+        "ocrTotalRow" : 1
+      },
+      "country" : "VN",
+      "graded" : {
+        "ocrTotal" : 1,
+        "ocrTotalRow" : 1
+      },
+      "sampleCount" : 1
+    }
+  ],
+  "speed" : {
+    "median" : 0.145658208,
+    "slow" : 0.281623042
+  },
+  "system" : "Version 27.2.1 (Build 26B131)"
+}

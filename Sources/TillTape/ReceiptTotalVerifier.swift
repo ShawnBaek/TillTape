@@ -1,0 +1,252 @@
+import Foundation
+
+/// Checks the total the model read against the amounts OCR found on the receipt.
+///
+/// In the CORD evaluation the image inputs read some totals with a digit added (156,000 as
+/// 1,560,000). A total is printed on the receipt, so a total that OCR did not find, ten times a
+/// printed amount, is a misread and the printed amount is used instead.
+///
+/// On receipts printed with decimals the model sometimes drops the decimal mark instead (127.20
+/// read as 12720). A whole total that OCR did not find, a hundred times an amount printed with
+/// two decimals, is that misread.
+///
+/// On faint print OCR loses the decimal mark itself and reads the total as two numbers ("42 65"
+/// for 42.65), and the model joins them. So a number, one space and two digits is read as that
+/// amount on a receipt that prints its other amounts with two decimals.
+///
+/// A total that differs from a printed amount by one changed digit is left alone: the evaluation
+/// showed OCR misreads a digit as often as the model does (38,000 read as 35,000), and that rule
+/// broke a correct total on more receipts than it fixed. A total with a digit dropped is left
+/// alone too: its digits are the start of the printed amount, which is also how a total printed
+/// with three decimals looks.
+public enum ReceiptTotalVerifier {
+    /// The printed amount to use in place of `total`, or `nil` when `total` stands.
+    ///
+    /// `total` stands when OCR found it, when OCR found no amounts, or when no printed amount, or
+    /// more than one, is a tenth of it. Before that, a whole `total` is replaced by the amount
+    /// printed with two decimals that has its digits ("127.20" for 12720), unless the digits of
+    /// `total` are also printed elsewhere as a number of their own: a 24,00 item on a bill of
+    /// "2 400,00" does not make the total 24. Digits that only run through a longer number do
+    /// not count, as OCR reads a currency sign as a digit on faint print ("$127 20" as
+    /// "5127 20"). A dot or comma before three digits groups thousands, so a three-decimal
+    /// currency ("12.720" dinar) is read as 12720 and found.
+    ///
+    /// The same amount printed with a space for its decimal mark ("127 20") counts as that
+    /// amount too, when it is also printed with the mark or when the receipt prints at least
+    /// ``splitEvidenceCount`` other amounts with two decimals. A space before three digits
+    /// groups thousands ("12 720") and is not read this way.
+    ///
+    /// Receipts group digits in ways ``amount(_:)`` does not read: a space or apostrophe
+    /// ("1 234,56", "1'234.50"), Indian lakh groups ("1,23,456.00"), or three decimals
+    /// ("1.250" dinar). So `total` also stands when its digits appear in a line once everything
+    /// but digits is removed: the receipt then prints it, whatever the grouping.
+    ///
+    /// Time is O(n) for n characters of OCR text.
+    ///
+    /// - Parameters:
+    ///   - total: The total the model read.
+    ///   - ocrLines: Vision OCR lines of the receipt.
+    public static func correctedTotal(_ total: Double, ocrLines: [String]) -> Double? {
+        guard total > 0, total <= largestAmount else { return nil }
+        let printed = amounts(in: ocrLines)
+        let totalKey = key(total)
+        guard !printed.isEmpty, printed[totalKey] == nil else { return nil }
+        let significantDigits = significantDigits(of: total)
+        if totalKey.isMultiple(of: 100) {
+            let candidateKey = totalKey / 100
+            let twoDecimalAmounts = amounts(in: ocrLines, fractionDigits: 2)
+            let withDecimalMark = twoDecimalAmounts[candidateKey]
+            let readsSplitAmounts =
+                withDecimalMark != nil || twoDecimalAmounts.count >= splitEvidenceCount
+            let isSplit =
+                readsSplitAmounts
+                && ocrLines.contains { !splitAmountRanges(in: $0, key: candidateKey).isEmpty }
+            if withDecimalMark != nil || isSplit {
+                let otherText = ocrLines.map { line in
+                    var other = line.replacing(/\d+(?:[.,]\d+)*/) { match in
+                        let token = String(match.output)
+                        let isCandidate =
+                            fractionDigits(of: token) == 2
+                            && amount(token).map(key) == candidateKey
+                        return isCandidate ? " " : token
+                    }
+                    if readsSplitAmounts {
+                        for range in splitAmountRanges(in: other, key: candidateKey).reversed() {
+                            other.replaceSubrange(range, with: " ")
+                        }
+                    }
+                    return other
+                }
+                return printsNumber(significantDigits, in: otherText)
+                    ? nil : withDecimalMark ?? Double(candidateKey) / 100
+            }
+        }
+        guard !prints(significantDigits, in: ocrLines) else { return nil }
+
+        let candidates = printed.filter { candidateKey, _ in
+            candidateKey * 10 == totalKey
+        }
+        guard candidates.count == 1, let corrected = candidates.first?.value else {
+            return nil
+        }
+        return corrected
+    }
+
+    /// How many different amounts a receipt must print with two decimals before a number, a
+    /// space and two digits is read as an amount that lost its decimal mark.
+    static let splitEvidenceCount = 2
+
+    /// Where `line` prints the amount with `key` as a whole number, one space and two digits
+    /// ("42 65" for 42.65), in order.
+    ///
+    /// The whole number may group thousands ("1,261 40"). A first number with its own decimals
+    /// ("12.50 73") is another amount, and so is a second number of any other length. Numbers
+    /// inside a date, a time or a product code are not amounts: a slash or colon directly
+    /// before the pair, or a slash, colon, percent sign or letter directly after it, rules it
+    /// out ("18/01/2018 17:09", "YE44 35W").
+    static func splitAmountRanges(in line: String, key: Int) -> [Range<String.Index>] {
+        let tokens = line.matches(of: /\d+(?:[.,]\d+)*/)
+        var ranges = [Range<String.Index>]()
+        var index = 0
+        while index + 1 < tokens.count {
+            let whole = tokens[index]
+            let fraction = tokens[index + 1]
+            let wholeToken = String(whole.output)
+            let hasDecimals = fractionDigits(of: wholeToken).map { $0 != 3 } ?? false
+            let before =
+                whole.range.lowerBound > line.startIndex
+                ? line[line.index(before: whole.range.lowerBound)] : nil
+            let after =
+                fraction.range.upperBound < line.endIndex ? line[fraction.range.upperBound] : nil
+            let isInDateOrCode =
+                before == "/" || before == ":" || after == "/" || after == ":" || after == "%"
+                || (after?.isLetter ?? false)
+            guard !hasDecimals, !isInDateOrCode, fraction.output.count == 2,
+                fraction.output.allSatisfy(\.isWholeNumber),
+                line[whole.range.upperBound..<fraction.range.lowerBound] == " ",
+                let wholeAmount = amount(wholeToken),
+                let hundredths = Int(fraction.output),
+                Self.key(wholeAmount) + hundredths == key
+            else {
+                index += 1
+                continue
+            }
+            ranges.append(whole.range.lowerBound..<fraction.range.upperBound)
+            index += 2
+        }
+        return ranges
+    }
+
+    /// Whether a line has `digits` in a row once everything but digits is removed.
+    private static func prints(_ digits: String, in lines: [String]) -> Bool {
+        lines.contains { String($0.filter(\.isWholeNumber)).contains(digits) }
+    }
+
+    /// Whether a line prints `digits` as a number of its own: whole groups of digits in a row
+    /// that spell it, with only spaces, dots, commas or apostrophes between them ("2 400" and
+    /// "2'400,00" for "2400").
+    ///
+    /// Digits that only run through a longer group do not count. OCR reads a currency sign as
+    /// a digit on faint print ("$42 65" as "542 65"), and that line prints 542 and 65, not
+    /// 4265.
+    private static func printsNumber(_ digits: String, in lines: [String]) -> Bool {
+        lines.contains { line in
+            line.matches(of: /\d+(?:[ .,'’]+\d+)*/)
+                .contains { run in
+                    let groups = run.output.split(whereSeparator: { !$0.isWholeNumber })
+                    return groups.indices.contains { start in
+                        var spelled = ""
+                        for group in groups[start...] where spelled.count < digits.count {
+                            spelled += group
+                        }
+                        return spelled == digits
+                    }
+                }
+        }
+    }
+
+    /// The number of digits after the last dot or comma of a printed number, or `nil` when it
+    /// has neither.
+    private static func fractionDigits(of token: String) -> Int? {
+        let groups = token.split(whereSeparator: { $0 == "." || $0 == "," })
+        return groups.count > 1 ? groups.last?.count : nil
+    }
+
+    /// Every amount printed in the OCR lines, keyed by ``key(_:)``.
+    ///
+    /// A dot or comma before exactly three digits groups thousands ("60.000" is 60000), as in the
+    /// model's total rule; a dot or comma before one or two final digits is a decimal mark.
+    ///
+    /// - Parameters:
+    ///   - ocrLines: Vision OCR lines of the receipt.
+    ///   - fractionDigits: When set, only amounts printed with this many decimals.
+    package static func amounts(in ocrLines: [String], fractionDigits: Int? = nil) -> [Int: Double]
+    {
+        var amounts = [Int: Double]()
+        for line in ocrLines.map({ joiningDecimals(joiningThousands($0)) }) {
+            for match in line.matches(of: /\d+(?:[.,]\d+)*/) {
+                let token = String(match.output)
+                if let fractionDigits, Self.fractionDigits(of: token) != fractionDigits {
+                    continue
+                }
+                guard let amount = amount(token), amount > 0 else { continue }
+                amounts[key(amount)] = amount
+            }
+        }
+        return amounts
+    }
+
+    /// The line with thousands groups that OCR set apart with a space ("6, 940") joined again.
+    static func joiningThousands(_ line: String) -> String {
+        line.replacing(/(\d)([.,]) (?=\d{3}(?!\d))/) { "\($0.output.1)\($0.output.2)" }
+    }
+
+    /// The line with decimals that OCR set apart with a space ("5, 57") joined again.
+    ///
+    /// Only a whole number takes decimals, and only when no other mark or digit follows them, so
+    /// dates ("26. 04. 2026") and neighboring amounts ("1.50, 25") stay as they are.
+    static func joiningDecimals(_ line: String) -> String {
+        line.replacing(/(^|[^\d.,])(\d+(?:[.,]\d{3})*[.,]) (\d{2})(?![\d.,])/) {
+            "\($0.output.1)\($0.output.2)\($0.output.3)"
+        }
+    }
+
+    /// The largest amount a receipt total is checked against. Longer digit runs are barcodes,
+    /// card numbers or approval numbers, and their hundredths would not fit ``key(_:)``.
+    static let largestAmount = 1_000_000_000_000.0
+
+    /// The amount a printed number stands for, or `nil` when it is not an amount.
+    static func amount(_ token: String) -> Double? {
+        var groups = token.split(whereSeparator: { $0 == "." || $0 == "," }).map(String.init)
+        guard !groups.isEmpty else { return nil }
+        var fraction = ""
+        if groups.count > 1, let last = groups.last, last.count <= 2 {
+            fraction = last
+            groups.removeLast()
+        }
+        guard groups.dropFirst().allSatisfy({ $0.count == 3 }) else { return nil }
+        guard
+            let amount = Double(
+                fraction.isEmpty ? groups.joined() : groups.joined() + "." + fraction
+            ),
+            amount <= largestAmount
+        else { return nil }
+        return amount
+    }
+
+    /// The digits of an amount without its trailing fraction zeros: "156000" for 156000,
+    /// "125" for 1.25. Any way of printing the amount contains them in this order.
+    static func significantDigits(of amount: Double) -> String {
+        var digits = String(key(amount))
+        for _ in 0..<2 where digits.count > 1 && digits.hasSuffix("0") {
+            digits.removeLast()
+        }
+        return digits
+    }
+
+    /// The amount in hundredths, so amounts compare exactly. `amount` is at most
+    /// ``largestAmount``.
+    package static func key(_ amount: Double) -> Int {
+        Int((amount * 100).rounded())
+    }
+}
