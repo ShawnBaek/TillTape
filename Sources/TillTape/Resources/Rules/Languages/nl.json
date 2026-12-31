@@ -5,5 +5,7 @@
     "totaal",
     "te betalen"
   ],
-  "subtotalLabels": []
+  "subtotalLabels": [
+    "subtotaal"
+  ]
 }
