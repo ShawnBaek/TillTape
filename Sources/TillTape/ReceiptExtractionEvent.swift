@@ -148,8 +148,8 @@ public struct ReceiptExtractionDraft: Equatable, Sendable {
 
     /// Corrects item quantities that the printed rows disprove.
     ///
-    /// Moves a quantity the model left in the names into the quantities, drops one read from the
-    /// digits of the price, and takes the one a printed row proves. See
+    /// Moves a quantity the model left in the names into the quantities, drops one that is not
+    /// printed or came from the digits of the price, and takes the one a printed row proves. See
     /// ``ReceiptItemQuantityVerifier``.
     mutating func correctQuantities(rows: [String]) {
         let leading = ReceiptItemQuantityVerifier.leadingQuantities(
@@ -172,17 +172,32 @@ public struct ReceiptExtractionDraft: Equatable, Sendable {
             {
                 quantity = nil
             }
+            if let read = quantity, let name,
+                ReceiptItemQuantityVerifier.isUnprinted(
+                    quantity: read,
+                    name: name,
+                    price: item.price,
+                    rows: rows
+                )
+            {
+                quantity = nil
+            }
             if let name, let price = item.price,
                 let printed = ReceiptItemQuantityVerifier.printedQuantity(
                     name: name,
                     price: price,
                     rows: rows
                 )
+                    ?? ReceiptItemQuantityVerifier.quantityBeside(
+                        name: name,
+                        price: price,
+                        rows: rows
+                    )
             {
                 quantity = printed
             }
             subItems[index] = ReceiptModel.ReceiptItemModel(
-                name: name,
+                name: name.map(ReceiptItemQuantityVerifier.removingPortionCount),
                 price: item.price,
                 quantity: quantity,
                 currencyCode: item.currencyCode

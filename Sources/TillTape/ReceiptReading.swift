@@ -209,16 +209,21 @@ struct ReceiptReadingEventEmitter {
                 )
             )
         }
-        if isFinished(.merchant), markEmitted(.merchant),
-            Self.text(reading.merchantName) != nil || Self.text(reading.formattedAddress) != nil
-        {
-            events.append(
-                ReceiptExtractionEvent(
-                    kind: .merchant,
-                    title: Self.text(reading.merchantName),
-                    formattedAddress: Self.text(reading.formattedAddress)
+        if isFinished(.merchant), markEmitted(.merchant) {
+            let title = Self.text(reading.merchantName)
+            let address = Self.text(reading.formattedAddress)
+                .flatMap {
+                    ReceiptAddressVerifier.correctedAddress($0, ocrLines: ocrLines)
+                }
+            if title != nil || address != nil {
+                events.append(
+                    ReceiptExtractionEvent(
+                        kind: .merchant,
+                        title: title,
+                        formattedAddress: address
+                    )
                 )
-            )
+            }
         }
         if isFinished(.date), markEmitted(.date), let read = Self.text(reading.createdAt) {
             let createdAt = ReceiptDateVerifier.correctedCreatedAt(

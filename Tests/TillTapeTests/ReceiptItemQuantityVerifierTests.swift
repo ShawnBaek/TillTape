@@ -1,5 +1,6 @@
 import Testing
-import TillTape
+
+@testable import TillTape
 
 @Suite("Receipt item quantity check against printed rows")
 struct ReceiptItemQuantityVerifierTests {
@@ -166,5 +167,91 @@ struct ReceiptItemQuantityVerifierTests {
                 rows: rows
             )
         )
+    }
+
+    private func corrected(
+        _ items: [(name: String, price: Double?, quantity: Int?)],
+        rows: [String]
+    ) -> [ReceiptModel.ReceiptItemModel] {
+        var draft = ReceiptExtractionDraft()
+        draft.subItems = items.map {
+            .init(name: $0.name, price: $0.price, quantity: $0.quantity, currencyCode: nil)
+        }
+        draft.correctQuantities(rows: rows)
+        return draft.subItems
+    }
+
+    @Test(
+        "A quantity that no row prints is dropped",
+        arguments: [
+            ("PIZZA POLLO", 3.19, 2, "PIZZA POLLO 3.19"),
+            ("TORTILLAS", 1.29, 10, "TORTILLAS 10% 1,29"),
+            ("CRESTA 2U", 1.59, 2, "CRESTA 2U 1,59"),
+            ("FILET DE POULET X2 S/OG", 5.53, 2, "FILET DE POULET X2 S/OG 5,53"),
+            ("TORRO XOCOL", 3.10, 300, "TORRO XOCOL N 300 G.. 3,10"),
+            ("COLA 500ml", 126, 126, "COLA 500ml *126"),
+            ("BEANS", 2, 896_634, "BEANS 896634 2.00"),
+        ]
+    )
+    func dropsUnprintedQuantity(name: String, price: Double, quantity: Int, row: String) {
+        #expect(
+            corrected([(name, price, quantity)], rows: ["SHOP", row, "TOTAL"])[0].quantity
+                ?? 1 == 1
+        )
+    }
+
+    @Test(
+        "A quantity the receipt prints stays",
+        arguments: [
+            ("LATTE", 9.0, 2, ["2 LATTE 9.00"]),
+            ("NOODLES", 338, 2, ["NOODLES 2.00 169.0 338.0"]),
+            ("A 2 double mint", 3, 2, ["A 2 double mint 3.00"]),
+            ("Fried Beef 2X", 8.9, 2, ["Fried Beef 2X 8.90"]),
+            ("TAZA", 3.09, 2, ["TAZA 3,09", "TAZA 3,09"]),
+            ("BREAD", 4, 2, ["BREAD", "2 PCS 4.00"]),
+            ("NOT PRINTED", 4, 2, ["BREAD 4.00"]),
+        ]
+    )
+    func keepsPrintedQuantity(name: String, price: Double, quantity: Int, rows: [String]) {
+        #expect(corrected([(name, price, quantity)], rows: rows)[0].quantity == quantity)
+    }
+
+    @Test("A row with quantity and unit price goes to the item whose amount it makes")
+    func quantityBesideItem() {
+        #expect(
+            corrected(
+                [("FISH", 1.99, 10), ("MILK CHOC", 5.5, 1)],
+                rows: ["FISH 1.99", "10 x 0.55", "MILK CHOC 5.50"]
+            )
+            .map { $0.quantity ?? 1 } == [1, 10]
+        )
+        #expect(
+            corrected([("Broccoli", 3.27, 1)], rows: ["Broccoli 3.27 FA", "3 x 1.09", "TOTAL"])[0]
+                .quantity == 3
+        )
+        #expect(
+            corrected(
+                [("PATATINE", 2.29, 2), ("UOVA", 4.38, 4)],
+                rows: ["PATATINE 2,29 L", "2 x 2,190 EUR", "UOVA 4,38 L"]
+            )
+            .map { $0.quantity ?? 1 } == [1, 2]
+        )
+    }
+
+    @Test("Equal amounts on both sides of a quantity row prove nothing")
+    func ambiguousQuantityRow() {
+        #expect(
+            ReceiptItemQuantityVerifier.quantityBeside(
+                name: "MILK",
+                price: 4,
+                rows: ["MILK 4.00", "2 x 2.00", "EGGS 4.00"]
+            ) == nil
+        )
+    }
+
+    @Test("The portion count behind a Chinese item name is not part of the name")
+    func portionCount() {
+        #expect(ReceiptItemQuantityVerifier.removingPortionCount(from: "烤肉 /1份") == "烤肉")
+        #expect(ReceiptItemQuantityVerifier.removingPortionCount(from: "1份") == "1份")
     }
 }

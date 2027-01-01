@@ -114,6 +114,132 @@ public enum ReceiptItemQuantityVerifier {
         }
     }
 
+    /// Whether the rows print nothing that a quantity above one could have been read from.
+    ///
+    /// The model read tax rates, sizes, codes and numbers of other lines as quantities. A quantity
+    /// stands when the item's row prints it outside the name, when a row beside it does, when the
+    /// name has it among its first two words ("A 2 Double Mint") or ends with it ("2X"), or when
+    /// that many rows have the name. Nothing is known
+    /// when no row has the name. A quantity above 999 is always a code or a part of the price.
+    ///
+    /// - Parameters:
+    ///   - quantity: The quantity the model read.
+    ///   - name: The item name as the model read it.
+    ///   - price: The item's price as the model read it.
+    ///   - rows: The printed rows of the receipt.
+    static func isUnprinted(quantity: Int, name: String, price: Double?, rows: [String]) -> Bool {
+        guard quantity > 1 else { return false }
+        guard quantity <= 999 else { return true }
+        let label = normalized(name)
+        guard label.count >= 3, (price ?? 0) <= ReceiptTotalVerifier.largestAmount else {
+            return false
+        }
+        let nameRows = rows.indices.filter { normalized(rows[$0]).contains(label) }
+        guard !nameRows.isEmpty, nameRows.count < quantity else { return false }
+        let words = name.split(whereSeparator: \.isWhitespace)
+        let isInName = (words.prefix(2) + words.suffix(1))
+            .contains { word in
+                word.wholeMatch(of: /[xX×]?(\d+)[xX×]?/).flatMap { Int($0.1) } == quantity
+            }
+        guard !isInName else { return false }
+        let priceKey = price.map(ReceiptTotalVerifier.key)
+        return !nameRows.contains { index in
+            let rest = rows[index].replacingOccurrences(of: name, with: " ")
+            if quantity * 100 != priceKey, prints(quantity, in: rest) { return true }
+            return [index - 1, index + 1].filter(rows.indices.contains)
+                .contains { besideIndex in
+                    guard let counted = CountedPrice(rows[besideIndex]) else {
+                        return prints(quantity, in: rows[besideIndex])
+                    }
+                    guard counted.quantity == quantity, let priceKey else { return false }
+                    let owner = owner(ofRowAt: besideIndex, in: rows)
+                    return (owner == nil || owner == index)
+                        && (counted.unitKeys + counted.lineKeys).contains(priceKey)
+                }
+        }
+    }
+
+    /// The quantity on a row of its own beside the item, such as "3 x 1.09" under
+    /// "Broccoli 3.27", or `nil` when no such row belongs to the item.
+    ///
+    /// Receipts print that row above or below the item. It belongs to the one neighbouring row
+    /// that prints quantity times unit price, so the amounts decide and not the order.
+    static func quantityBeside(name: String, price: Double, rows: [String]) -> Int? {
+        let label = normalized(name)
+        guard label.count >= 3, price > 0, price <= ReceiptTotalVerifier.largestAmount else {
+            return nil
+        }
+        let priceKey = ReceiptTotalVerifier.key(price)
+        let quantities = rows.indices.compactMap { index -> Int? in
+            guard let counted = CountedPrice(rows[index]),
+                (counted.unitKeys + counted.lineKeys).contains(priceKey),
+                let owner = owner(ofRowAt: index, in: rows),
+                normalized(rows[owner]).contains(label)
+            else { return nil }
+            return counted.quantity
+        }
+        return Set(quantities).count == 1 ? quantities.first : nil
+    }
+
+    /// Whether the text is only a quantity and a unit price ("2 @ $1.99"), and no item name.
+    static func isCountedPrice(_ text: String) -> Bool {
+        CountedPrice(text) != nil
+    }
+
+    /// The name without the count that Chinese receipts print behind it ("烤肉 /1份").
+    static func removingPortionCount(from name: String) -> String {
+        let shortened = name.replacing(/\s*\/?\s*\d{1,3}\s?份\s*$/, with: "")
+        return shortened.contains(where: \.isLetter) ? shortened : name
+    }
+
+    /// A row that prints only a quantity and a unit price.
+    private struct CountedPrice {
+        let quantity: Int
+        /// The unit price in hundredths. "2,190" is 2.19 or 2190, so there can be two readings.
+        let unitKeys: [Int]
+        var lineKeys: [Int] { unitKeys.map { $0 * quantity } }
+
+        init?(_ row: String) {
+            let pattern =
+                /\s*(\d{1,3})(?:[.,]0{1,3})?\s*[xX×@]\s*\p{Sc}?\s*(\d+(?:[.,]\d{3})*(?:[.,]\d{1,3})?)\s*(?:\p{Sc}|[A-Z]{3})?\s*/
+            guard let match = row.wholeMatch(of: pattern), let quantity = Int(match.1),
+                quantity > 0
+            else { return nil }
+            let token = String(match.2)
+            let amounts = [
+                ReceiptTotalVerifier.amount(token),
+                token.wholeMatch(of: /\d+[.,]\d{3}/) == nil
+                    ? nil : Double(token.replacing(",", with: ".")),
+            ]
+            let keys = amounts.compactMap { $0 }
+                .filter { $0 > 0 && $0 <= ReceiptTotalVerifier.largestAmount / 1000 }
+                .map(ReceiptTotalVerifier.key)
+            guard !keys.isEmpty else { return nil }
+            self.quantity = quantity
+            unitKeys = keys
+        }
+    }
+
+    /// The one row beside a ``CountedPrice`` row that prints its quantity times its unit price.
+    private static func owner(ofRowAt index: Int, in rows: [String]) -> Int? {
+        guard let lineKeys = CountedPrice(rows[index])?.lineKeys else { return nil }
+        let owners = [index - 1, index + 1].filter(rows.indices.contains)
+            .filter { neighbor in
+                CountedPrice(rows[neighbor]) == nil
+                    && numbers(in: rows[neighbor]).contains { lineKeys.contains($0.key) }
+            }
+        return owners.count == 1 ? owners.first : nil
+    }
+
+    /// Whether the text prints the quantity as a number that is neither a rate nor a size.
+    private static func prints(_ quantity: Int, in text: String) -> Bool {
+        let withoutSizes = text.replacing(
+            /\d+(?:[.,]\d+)?\s?(?:g|gr|kg|ml|cl|l|oz|lb|cm|mm)\b/.ignoresCase(),
+            with: " "
+        )
+        return numbers(in: withoutSizes).contains { $0.key == quantity * 100 }
+    }
+
     /// One number printed on a row.
     private struct Number {
         /// The amount in hundredths.

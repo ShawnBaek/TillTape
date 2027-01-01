@@ -124,4 +124,11 @@ struct ReceiptItemVerifierTests {
         draft.removeUnpurchasedItems(rows: ["VEGE $1.20", "PRICE OFF 0.60-"])
         #expect(draft.subItems.map(\.name) == ["VEGE"])
     }
+
+    @Test("The quantity row of an item is not an item of its own")
+    func removesQuantityRow() {
+        let rows = ["VINEGAR 3.98", "2 @ $1.99"]
+        #expect(names([item("VINEGAR", 3.98), item("2 @ $1.99", 1.99)], rows: rows) == ["VINEGAR"])
+        #expect(names([item("2 @ $1.99", 1.99)], rows: rows) == ["2 @ $1.99"])
+    }
 }

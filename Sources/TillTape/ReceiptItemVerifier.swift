@@ -1,7 +1,8 @@
 import Foundation
 
 /// Removes the lines the model listed as items although the printed rows show that nothing was
-/// bought there: reductions, the heading of the item table, and a second copy of one line.
+/// bought there: reductions, the heading of the item table, the quantity row of another item, and a
+/// second copy of one line.
 ///
 /// Every rule needs proof from the printed rows. An item whose name is on no row stays, because
 /// then nothing is known about it.
@@ -30,6 +31,9 @@ enum ReceiptItemVerifier {
         let purchased = items.filter { item in
             let label = ReceiptItemQuantityVerifier.normalized(item.name ?? "")
             guard !label.isEmpty else { return true }
+            if items.count > 1, ReceiptItemQuantityVerifier.isCountedPrice(item.name ?? "") {
+                return false
+            }
             if item.price == nil, let count = reductions[label], count > 0 {
                 reductions[label] = count - 1
                 return false
