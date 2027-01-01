@@ -108,11 +108,17 @@ public struct ReceiptRules: Sendable {
     }
 
     /// Whether the row is the heading of an item table: at least two of its words each head a
-    /// column. One is not enough, as "ITEM" or "SET PRICE" may be part of a name.
+    /// column, and it prints no digit. One word is not enough, as "ITEM" may be part of a name,
+    /// and "Latte Qty: 1 Price: $4.50" is an item.
     func printsColumnHeadings(_ row: String) -> Bool {
-        let words = row.split { $0.isWhitespace || "()/:|".contains($0) }
-        return Set(words.map { ReceiptLabel.folded(String($0)) }.filter(columnHeadings.contains))
-            .count >= 2
+        guard !row.contains(where: \.isNumber) else { return false }
+        let words = Self.headingWords(row).map(ReceiptLabel.folded)
+        return Set(words.filter(columnHeadings.contains)).count >= 2
+    }
+
+    /// The words of a heading row, also where punctuation alone separates them: "Prezzo(€)".
+    static func headingWords(_ row: String) -> [String] {
+        row.split { $0.isWhitespace || "()/:|.".contains($0) }.map(String.init)
     }
 
     /// The countries whose ``ReceiptCountryRules/addressClues`` the lines show.

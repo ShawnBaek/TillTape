@@ -38,7 +38,11 @@ struct ReceiptItemVerifierTests {
 
     @Test(
         "An item whose price is missing stays when no reduction is printed",
-        arguments: ["YOGUR 300", "YOGUR 1-2", "YOGUR 0773-0090", "YOGUR 1,500-", "YOGUR 0.60-A"]
+        arguments: [
+            "YOGUR 300", "YOGUR 1-2", "YOGUR 0773-0090", "YOGUR 1,500-", "YOGUR 0.60-A",
+            "YOGUR - 1.5L", "YOGUR - 1.50L", "YOGUR 11.30 - 14.30", "YOGUR - 0.00",
+            "YOGUR 10.06.2021 - 12.06.2021", "YOGUR 3.00 -3.00 0.00", "YOGUR DISCOUNT -1.00",
+        ]
     )
     func keepsItemWithoutPrice(row: String) {
         #expect(names([item("YOGUR", nil)], rows: [row]) == ["YOGUR"])
@@ -80,5 +84,44 @@ struct ReceiptItemVerifierTests {
     @Test("An item that is on no row stays")
     func keepsUnknownItem() {
         #expect(names([item("COFFEE", nil)], rows: ["DISCOUNT -1.00"]) == ["COFFEE"])
+    }
+
+    @Test("A name inside another word or a longer name on a reduction row stays")
+    func keepsNameInsideOtherRow() {
+        let rows = ["TEA 0.00", "STEAK DISCOUNT -1.00", "RICE", "PRICE OFF 0.60-"]
+        #expect(names([item("TEA", nil), item("RICE", nil)], rows: rows) == ["TEA", "RICE"])
+        #expect(names([item("RICE", 2)], rows: ["QTY ITEM PRICE", "1 R1CE 2.00"]) == ["RICE"])
+    }
+
+    @Test(
+        "An item row that labels its own numbers is not a heading",
+        arguments: [
+            ("Latte", "Latte Qty: 1 Price: $4.50"), ("아메리카노", "아메리카노 수량: 2 금액: 9,000"),
+            ("SALE ITEM HALF PRICE", "SALE ITEM HALF PRICE 5.00"),
+        ]
+    )
+    func keepsLabelledRow(name: String, row: String) {
+        #expect(names([item(name, 4.5)], rows: [row]) == [name])
+    }
+
+    @Test("A heading with abbreviated words is recognized")
+    func removesAbbreviatedHeading() {
+        #expect(names([item("Cant.", nil)], rows: ["Cant. Precio"]).isEmpty)
+    }
+
+    @Test("A second copy stays when a discount explains why the items exceed the total")
+    func keepsCopyBesideDiscount() {
+        let items = [item("PANFORTE", 2.99), item("PANFORTE", 2.99)]
+        let rows = ["PANFORTE 2,99", "PANF0RTE 2,99", "SCONTO -1,00"]
+        #expect(names(items, total: 4.98, rows: rows).count == 2)
+    }
+
+    @Test("The draft checks its items against its own total")
+    func draftRemovesUnpurchasedItems() {
+        var draft = ReceiptExtractionDraft()
+        draft.totalPrice = 1.2
+        draft.subItems = [item("VEGE", 1.2), item("VEGE", 1.2), item("PRICE OFF", nil)]
+        draft.removeUnpurchasedItems(rows: ["VEGE $1.20", "PRICE OFF 0.60-"])
+        #expect(draft.subItems.map(\.name) == ["VEGE"])
     }
 }

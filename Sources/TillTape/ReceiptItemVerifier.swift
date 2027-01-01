@@ -21,43 +21,66 @@ enum ReceiptItemVerifier {
         rows: [String],
         rules: ReceiptRules = .shared
     ) -> [ReceiptModel.ReceiptItemModel] {
-        let printedRows = rows.map { row in
-            PrintedRow(
-                label: ReceiptItemQuantityVerifier.normalized(row),
-                isReduction: printsReduction(row),
-                isHeading: rules.printsColumnHeadings(row)
-            )
-        }
+        let labels = rows.map(ReceiptItemQuantityVerifier.normalized)
+        var reductions = rows.compactMap(reductionName)
+            .reduce(into: [String: Int]()) {
+                $0[ReceiptItemQuantityVerifier.normalized($1), default: 0] += 1
+            }
+        let headings = Set(rows.indices.filter { rules.printsColumnHeadings(rows[$0]) })
         let purchased = items.filter { item in
             let label = ReceiptItemQuantityVerifier.normalized(item.name ?? "")
-            let itemRows = printedRows.filter { !label.isEmpty && $0.label.contains(label) }
-            guard !itemRows.isEmpty else { return true }
-            let isReduction = item.price == nil && itemRows.contains(where: \.isReduction)
-            return !isReduction && !itemRows.allSatisfy(\.isHeading)
+            guard !label.isEmpty else { return true }
+            if item.price == nil, let count = reductions[label], count > 0 {
+                reductions[label] = count - 1
+                return false
+            }
+            let itemRows = labels.indices.filter { labels[$0].contains(label) }
+            return itemRows.isEmpty
+                || !itemRows.allSatisfy { headings.contains($0) && prints(label, in: rows[$0]) }
         }
-        return removingCopies(in: purchased, total: total, labels: printedRows.map(\.label))
+        return removingCopies(in: purchased, total: total, labels: labels)
     }
 
-    /// What one printed row says about the items on it.
-    private struct PrintedRow {
-        let label: String
-        let isReduction: Bool
-        let isHeading: Bool
-    }
-
-    /// Whether the row prints an amount below zero, such as "-0,12", "€-1.50" or "0.60-".
+    /// The name on a row that prints nothing but a name and one amount below zero, such as
+    /// "SHOPPER -0,12 A" or "PRICE OFF 0.60-"; `nil` for every other row.
     ///
-    /// A minus after the amount counts only behind two decimals: "1,500-" is a Japanese way to
-    /// print 1,500. Ranges and codes such as "1-2" and "0773-0090" are not amounts.
-    static func printsReduction(_ row: String) -> Bool {
-        row.contains(/(?:^|[\s\p{Sc}])[-−–]\s?\p{Sc}?\s?\d+(?:[.,]\d+)+/)
-            || row.contains(/\d[.,]\d{2}\s?[-−–](?![\d\p{L}])/)
+    /// The amount needs two decimals or thousands, so the whole number in "割引 -100" is not
+    /// recognized: a code such as "ITEM -100" looks the same. Sizes ("- 1.5L"), ranges
+    /// ("11.30 - 14.30"), dates and rows with a second amount are not reductions. A minus after
+    /// the amount counts only behind two decimals, because "1,500-" is a Japanese way to print
+    /// 1,500.
+    static func reductionName(_ row: String) -> String? {
+        let leading =
+            /^(.*\S)\s+\p{Sc}?[-−–]\p{Sc}?(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d+[.,]\d{2})(?:\s\p{L})?\s*$/
+        let spaced = /^(.*\S)\s+[-−–]\s\p{Sc}?\s?(\d+[.,]\d{2})\s*$/
+        let trailing = /^(.*\S)\s+\p{Sc}?(\d+[.,]\d{2})\s?[-−–]\s*$/
+        guard
+            let match = row.wholeMatch(of: leading) ?? row.wholeMatch(of: spaced)
+                ?? row.wholeMatch(of: trailing),
+            match.2.contains(where: { ("1"..."9").contains($0) }),
+            !match.1.contains(/\d[.,:]\d+$/)
+        else { return nil }
+        return String(match.1)
+    }
+
+    /// Whether whole words of the row, and not only a part of one, spell the normalized name.
+    private static func prints(_ label: String, in row: String) -> Bool {
+        let words = ReceiptRules.headingWords(row).map(ReceiptItemQuantityVerifier.normalized)
+        return words.indices.contains { start in
+            var text = ""
+            return words[start...]
+                .contains { word in
+                    text += word
+                    return text == label
+                }
+        }
     }
 
     /// The items without the copies of a line that is printed fewer times.
     ///
-    /// OCR can misread one of two equal lines, so a copy goes only when the items also add up to
-    /// more than the total.
+    /// OCR can misread one of two equal lines, so a copy goes only when the items add up to more
+    /// than the total with it and still reach the total without it. A printed discount explains a
+    /// smaller excess.
     private static func removingCopies(
         in items: [ReceiptModel.ReceiptItemModel],
         total: Double?,
@@ -69,7 +92,9 @@ enum ReceiptItemVerifier {
         for item in items {
             let label = ReceiptItemQuantityVerifier.normalized(item.name ?? "")
             let copies = kept.count { $0 == item }
-            if copies > 0, let price = item.price, !label.isEmpty, sum - total > 0.005 {
+            if copies > 0, let price = item.price, !label.isEmpty, sum - total > 0.005,
+                sum - price >= total - 0.005
+            {
                 let printed = labels.reduce(0) { $0 + $1.ranges(of: label).count }
                 if printed > 0, copies >= printed {
                     sum -= price
