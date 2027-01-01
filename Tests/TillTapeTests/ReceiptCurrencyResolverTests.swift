@@ -205,6 +205,8 @@ struct ReceiptCurrencyResolverTests {
             ["Via Roma 1", "MI 20121"],
             ["Washington 12345"],
             ["CIF: RO12345678"],
+            ["C.I.F. 12345678 R.C. J40/123/2010"],
+            ["CIF: 12345678 S.C. Example SRL"],
             ["NIF: 501234567"],
             ["Receipt No. S123456"],
             ["Invoice S310105"],
