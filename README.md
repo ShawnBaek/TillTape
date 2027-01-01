@@ -5,7 +5,7 @@
 
 Offline receipt recognition for iOS and macOS. Photos and text never leave the device.
 
-> Private and unreleased.
+> Private. Version 0.0.1.
 
 Text is read with Vision and structured with Apple's on-device model, so it needs iOS 27 or
 macOS 27 on a device with Apple Intelligence turned on. The system downloads that model once;
@@ -136,9 +136,41 @@ Parts that are not printed are left out, never guessed. Vietnam has no address p
 
 ## Accuracy, speed and size
 
-Every change is measured on receipts with known answers, and merges only if no country gets worse.
+Every change is measured on receipts with known answers, country by country.
 `tilltape-eval` runs that check, and [CONTRIBUTING.md](CONTRIBUTING.md) explains the method and the
 limits.
+
+The finished receipt from the on-device model, on 155 public receipts with the version that became
+0.0.1:
+
+| Country | Total | Currency | Date | Merchant | Address | Items |
+|---|---|---|---|---|---|---|
+| Indonesia | 28 / 30 | 7 / 30 | – | – | – | 16 / 30 |
+| South Korea | 14 / 15 | 15 / 15 | 14 / 15 | 0 / 2 | 14 / 15 | 3 / 4 |
+| Malaysia | 12 / 15 | 13 / 15 | 14 / 15 | 8 / 15 | 10 / 14 | – |
+| United States | 9 / 10 | 6 / 10 | 5 / 5 | 6 / 9 | 8 / 9 | 6 / 10 |
+| United Kingdom | 10 / 10 | 9 / 10 | 3 / 3 | 6 / 9 | 5 / 8 | 4 / 10 |
+| Singapore | 10 / 10 | 10 / 10 | 10 / 10 | 6 / 9 | 5 / 9 | 7 / 9 |
+| Germany | 7 / 10 | 9 / 10 | 8 / 10 | 4 / 10 | 7 / 10 | 5 / 10 |
+| France | 10 / 10 | 10 / 10 | 10 / 10 | 5 / 9 | 10 / 10 | 8 / 10 |
+| Italy | 10 / 10 | 10 / 10 | 8 / 9 | 4 / 10 | 7 / 9 | 8 / 10 |
+| Spain | 10 / 10 | 9 / 10 | 6 / 8 | 3 / 10 | 6 / 9 | 6 / 10 |
+| Japan | 10 / 11 | 11 / 11 | 10 / 11 | 3 / 10 | 8 / 9 | 5 / 10 |
+| China | 10 / 10 | 3 / 10 | 9 / 9 | 6 / 8 | 4 / 7 | 4 / 9 |
+| Thailand | 2 / 3 | 2 / 3 | 1 / 3 | 1 / 3 | 1 / 1 | 1 / 1 |
+| Vietnam | 1 / 1 | 0 / 1 | – | – | – | 1 / 1 |
+| **All** | 143 / 155 (92%) | 114 / 155 (74%) | 98 / 108 (91%) | 52 / 104 (50%) | 85 / 110 (77%) | 74 / 124 (60%) |
+
+How this is counted:
+
+- The currency is read without a location. A dash means no receipt of the country has that label.
+- A merchant or address must match in every letter and digit; case, spaces and punctuation do not
+  count.
+- Items count only when every labelled item has the right price, line or unit, and the right
+  quantity. Its name may be longer or shorter than the label, and extra items are not counted.
+- The rules for items and addresses were applied to saved model answers. The model was not run
+  again after they changed.
+- Known wrong receipts are in [issue 20](https://github.com/ShawnBaek/TillTape/issues/20).
 
 Reading alone (`--ocr`), on 155 public receipts with a Mac16,8 and macOS 27.2.1:
 
@@ -169,9 +201,9 @@ One wrong character anywhere in an address counts as wrong. How far to trust the
 
 Speed and size:
 
-- Speed: 0.15 s per photo at the median, and 0.28 s or less for nine out of ten.
+- Speed of reading alone: 0.15 s per photo at the median, and 0.28 s or less for nine out of ten.
+- Speed of a finished receipt: about 9 s, most of it in the on-device model.
 - Size: about 410 KB added to an app, measured with `Scripts/measure-size.sh`.
-- **Not measured yet**: the finished receipt from the on-device model.
 
 ## Contributing
 
