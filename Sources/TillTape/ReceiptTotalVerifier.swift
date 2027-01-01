@@ -17,8 +17,8 @@ import Foundation
 /// A total that differs from a printed amount by one changed digit is left alone: the evaluation
 /// showed OCR misreads a digit as often as the model does (38,000 read as 35,000), and that rule
 /// broke a correct total on more receipts than it fixed. A total with a digit dropped is left
-/// alone too: its digits are the start of the printed amount, which is also how a total printed
-/// with three decimals looks.
+/// alone too, unless OCR shows the gap ("7.4."): its digits are the start of the printed amount,
+/// which is also how a total printed with three decimals looks.
 public enum ReceiptTotalVerifier {
     /// The printed amount to use in place of `total`, or `nil` when `total` stands.
     ///
@@ -46,7 +46,7 @@ public enum ReceiptTotalVerifier {
     ///
     /// A total that OCR found still changes when it cannot be whole: one with a fraction in a
     /// currency without decimals, which ``thousands(_:currencyCode:ocrLines:)`` explains, and one
-    /// with a single decimal, which ``amountWithLostDecimal(_:ocrLines:)`` explains.
+    /// whose last decimal OCR lost, which ``amountWithLostDecimal(_:ocrLines:)`` explains.
     ///
     /// Time is O(n) for n characters of OCR text.
     ///
@@ -120,7 +120,9 @@ public enum ReceiptTotalVerifier {
         currencyCode: String?,
         ocrLines: [String]
     ) -> Double? {
-        guard let currencyCode, !key(total).isMultiple(of: 100) else { return nil }
+        guard let currencyCode, Locale.Currency(currencyCode).isISOCurrency,
+            total != total.rounded()
+        else { return nil }
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
         formatter.currencyCode = currencyCode
@@ -131,12 +133,16 @@ public enum ReceiptTotalVerifier {
     /// The amount printed with two decimals that begins with the digits of `total`, or `nil` when
     /// there is none, more than one, or `total` is printed with two decimals itself.
     ///
-    /// OCR loses the last digit of an amount ("7.4." beside "7.49"). A receipt prints its amounts
-    /// with two decimals or none, so an amount with one is not whole.
+    /// OCR can lose the last digit of an amount and leave a mark in its place ("7.4." beside
+    /// "7.49"). Without that mark an amount with one decimal stands: some receipts print "20.2",
+    /// and after rounding "12.5" is right beside "12.56".
     private static func amountWithLostDecimal(_ total: Double, ocrLines: [String]) -> Double? {
         let totalKey = key(total)
         guard totalKey.isMultiple(of: 10), !totalKey.isMultiple(of: 100),
-            amounts(in: ocrLines, fractionDigits: 1)[totalKey] != nil
+            ocrLines.contains(where: { line in
+                line.matches(of: /(\d+(?:[.,]\d{3})*[.,]\d)[.,](?!\d)/)
+                    .contains { amount(String($0.output.1)).map(key) == totalKey }
+            })
         else { return nil }
         let printed = amounts(in: ocrLines, fractionDigits: 2)
         guard printed[totalKey] == nil else { return nil }

@@ -295,7 +295,7 @@ struct ReceiptTotalVerifierTests {
         "A fraction in a currency without decimals is a misread thousands mark",
         arguments: [
             (61.6, "IDR", 61_600), (61.6, "VND", 61_600), (61.6, nil, nil), (61.6, "EUR", nil),
-            (61.6, "KWD", nil), (61, "IDR", nil), (23.5, "IDR", nil),
+            (61.6, "KWD", nil), (61, "IDR", nil), (23.5, "IDR", nil), (61.6, "$", nil),
         ] as [(Double, String?, Double?)]
     )
     func thousands(total: Double, currency: String?, expected: Double?) {
@@ -312,11 +312,14 @@ struct ReceiptTotalVerifierTests {
         "A total that lost its last digit becomes the one amount it begins",
         arguments: [
             (["Card Sales", "7.4.", "GBP 7.49"], 7.49),
-            (["Total 7.4", "7.40", "7.49"], nil),
-            (["Total 7.4", "7.42", "7.49"], nil),
-            (["Total 7.4", "17.49"], nil),
-            (["Total 7.4"], nil),
+            (["Card Sales 7,4,", "7,49"], 7.49),
+            (["Total 7.4.", "7.40", "7.49"], nil),
+            (["Total 7.4.", "7.42", "7.49"], nil),
+            (["Total 7.4.", "17.49"], nil),
+            (["Total 7.4."], nil),
             (["Total 7", "7.49"], nil),
+            (["应收 7.46", "抹零 0.06", "实收 7.4"], nil),
+            (["Sub Total 7.42", "Rounding -0.02", "Total 7.4"], nil),
         ] as [([String], Double?)]
     )
     func lostDecimal(lines: [String], expected: Double?) {

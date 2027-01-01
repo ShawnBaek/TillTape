@@ -206,6 +206,8 @@ struct ReceiptCurrencyResolverTests {
             ["Washington 12345"],
             ["CIF: RO12345678"],
             ["VAT DE123456789"],
+            ["Hotel Berlin", "Customer VAT No: GB123456789"],
+            ["Your VAT number GB123456789"],
             ["SSD 512 GB 123456789"],
             ["C.I.F. 12345678 R.C. J40/123/2010"],
             ["CIF: 12345678 S.C. Example SRL"],
@@ -240,6 +242,7 @@ struct ReceiptCurrencyResolverTests {
             ("10 Downing Street, London SW1A 2AA", "GB"),
             ("Southampton\nS040 7BE", "GB"), ("VAT NO:GB123456789", "GB"),
             ("VAT Reg. No. GB 123 4567 89", "GB"),
+            ("VAT Registration Number: GB123456789", "GB"),
         ]
     )
     func addressCountry(address: String, country: String) {
