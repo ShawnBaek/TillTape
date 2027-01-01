@@ -4,11 +4,11 @@ import Testing
 
 @testable import TillTape
 
-/// Checks flattening of paper photographed at an angle.
+/// Checks finding and flattening paper photographed at an angle.
 @Suite("Receipt paper")
 struct ReceiptPaperTests {
     private let slanted = ReceiptPaper(
-        corners: ReceiptTextCorners(
+        corners: ReceiptQuadrilateral(
             topLeft: CGPoint(x: 0.3, y: 0.9),
             topRight: CGPoint(x: 0.75, y: 0.85),
             bottomRight: CGPoint(x: 0.9, y: 0.1),
@@ -62,6 +62,72 @@ struct ReceiptPaperTests {
         let expected = slanted.photoPoint(for: CGPoint(x: 0.5, y: (90 + row * 80 - 13) / height))
         #expect(abs(total.center.x - expected.x) < 0.03)
         #expect(abs(total.center.y - expected.y) < 0.02)
+    }
+
+    @Test("The live detector finds the corners of slanted paper")
+    func liveDetection() async throws {
+        let frame = try await slantedPhoto(of: ReceiptDrawingQueue.shared.draw(longReceipt))
+        let paper = try #require(try await ReceiptPaperDetector().paper(in: frame))
+        let unit = CGRect(x: 0, y: 0, width: 1, height: 1)
+        let pairs = zip(paper.corners.points(in: unit), slanted.corners.points(in: unit))
+        for (found, expected) in pairs {
+            #expect(abs(found.x - expected.x) < 0.03)
+            #expect(abs(found.y - expected.y) < 0.03)
+        }
+    }
+
+    @Test("The live detector finds nothing on an empty table")
+    func emptyFrame() async throws {
+        let table = CIImage(color: CIColor(red: 0.35, green: 0.3, blue: 0.25))
+            .cropped(to: CGRect(x: 0, y: 0, width: 1500, height: 2000))
+        let frame = try #require(CIContext().createCGImage(table, from: table.extent))
+        #expect(try await ReceiptPaperDetector().paper(in: frame) == nil)
+    }
+
+    @Test("Corners are drawn clockwise from the top left, inside a letterboxed image")
+    func pointsInView() {
+        let corners = ReceiptQuadrilateral(
+            topLeft: CGPoint(x: 0.25, y: 0.75),
+            topRight: CGPoint(x: 0.75, y: 1),
+            bottomRight: CGPoint(x: 1, y: 0.25),
+            bottomLeft: CGPoint(x: 0, y: 0)
+        )
+        let imageFrame = CGRect(x: 10, y: 100, width: 200, height: 400)
+        #expect(
+            corners.points(in: imageFrame) == [
+                CGPoint(x: 60, y: 200), CGPoint(x: 160, y: 100),
+                CGPoint(x: 210, y: 400), CGPoint(x: 10, y: 500),
+            ]
+        )
+    }
+
+    @Test("Each text line is marked on a turned photo by itself", arguments: [0, 90, 180, 270])
+    func photoLines(degrees: Int) throws {
+        let taken = ReceiptQuadrilateral(box: CGRect(x: 0.1, y: 0.7, width: 0.2, height: 0.05))
+        let amount = ReceiptQuadrilateral(box: CGRect(x: 0.7, y: 0.7, width: 0.2, height: 0.05))
+        let lines = [("TOTAL", taken), ("32.08", amount)]
+            .map { text, corners in
+                ReceiptOCRTextLine(
+                    text: text,
+                    confidence: 1,
+                    boundingBox: corners.turned(by: degrees).boundingBox,
+                    corners: corners.turned(by: degrees)
+                )
+            }
+        let result = ReceiptOCRResult(
+            image: try #require(
+                CIContext()
+                    .createCGImage(.black, from: CGRect(x: 0, y: 0, width: 4, height: 4))
+            ),
+            textLines: lines,
+            score: ReceiptOCRQualityScorer.score(lines),
+            rotationDegrees: degrees,
+            paper: nil
+        )
+        #expect(result.photoLines.map(\.text) == ["TOTAL", "32.08"])
+        let first = try #require(result.photoLines.first)
+        #expect(abs(first.topLeft.x - 0.1) < 0.0001)
+        #expect(abs(first.topLeft.y - 0.25) < 0.0001)
     }
 
     private let longReceipt = [

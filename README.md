@@ -29,6 +29,30 @@ for try await update in ReceiptAnalyzer().streamReceipt(from: cgImage) {
 when only a shared symbol such as `$` is printed, and whether the model reads text, the photo or
 both.
 
+## Live camera
+
+Each type does one job, so the app decides how a scan looks and when it ends:
+
+| Type | Job |
+|---|---|
+| `ReceiptPreviewReader` | Reads the text in a camera frame |
+| `ReceiptPaperDetector` | Finds the four corners of the paper in a camera frame |
+| `ReceiptFrameStability` | Decides from the text when the receipt is complete |
+| `ReceiptAnalyzer` | Turns the finished photo into a `ReceiptModel` |
+
+The detector runs on a queue of its own. Reading never waits for it, and a receipt whose corners are
+not found is still read.
+
+```swift
+if let paper = try await detector.paper(in: frame) {
+    let corners = paper.corners.points(in: imageFrame)  // clockwise from the top left
+}
+```
+
+`ReceiptPaperBrackets` in `TillTapeUI` draws brackets on those corners. They snap onto the paper,
+follow it and fade when it is lost, and the app sets their colors. With Reduce Motion on they only
+fade.
+
 ## How a photo is read
 
 1. The outline of the paper is found and flattened, which undoes the angle of the photo.
@@ -39,7 +63,8 @@ both.
 5. Totals, dates, currencies and quantities are checked against the text, and corrected when it
    proves them wrong.
 
-Highlights are placed on the photo as it was taken, not on the flattened copy.
+`ReceiptOCRResult.selectableLines` and `photoLines` are placed on the photo as it was taken, not on
+the flattened copy.
 
 ## Formats
 

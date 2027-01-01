@@ -8,85 +8,25 @@ public enum ReceiptOCRReaderError: Error {
     case invalidImage
 }
 
-/// The corners of a piece of text, which follow its tilt where a bounding box cannot.
-///
-/// Points are normalized to the image with the origin at the lower-left corner, as Vision
-/// reports them.
-public struct ReceiptTextCorners: Equatable, Sendable {
-    public let topLeft: CGPoint
-    public let topRight: CGPoint
-    public let bottomRight: CGPoint
-    public let bottomLeft: CGPoint
-
-    public init(topLeft: CGPoint, topRight: CGPoint, bottomRight: CGPoint, bottomLeft: CGPoint) {
-        self.topLeft = topLeft
-        self.topRight = topRight
-        self.bottomRight = bottomRight
-        self.bottomLeft = bottomLeft
-    }
-
-    /// The corners of level text that fills `box`.
-    public init(box: CGRect) {
-        self.init(
-            topLeft: CGPoint(x: box.minX, y: box.maxY),
-            topRight: CGPoint(x: box.maxX, y: box.maxY),
-            bottomRight: CGPoint(x: box.maxX, y: box.minY),
-            bottomLeft: CGPoint(x: box.minX, y: box.minY)
-        )
-    }
-
-    /// The corners after the image is turned clockwise by 0, 90, 180 or 270 degrees. Their names
-    /// keep following the text.
-    func turned(by degrees: Int) -> ReceiptTextCorners {
-        func map(_ point: CGPoint) -> CGPoint {
-            switch degrees {
-            case 90: CGPoint(x: point.y, y: 1 - point.x)
-            case 180: CGPoint(x: 1 - point.x, y: 1 - point.y)
-            case 270: CGPoint(x: 1 - point.y, y: point.x)
-            default: point
-            }
-        }
-        return ReceiptTextCorners(
-            topLeft: map(topLeft),
-            topRight: map(topRight),
-            bottomRight: map(bottomRight),
-            bottomLeft: map(bottomLeft)
-        )
-    }
-
-    /// The smallest level box around the corners.
-    var boundingBox: CGRect {
-        let xs = [topLeft.x, topRight.x, bottomRight.x, bottomLeft.x]
-        let ys = [topLeft.y, topRight.y, bottomRight.y, bottomLeft.y]
-        let origin = CGPoint(x: xs.min() ?? 0, y: ys.min() ?? 0)
-        return CGRect(
-            x: origin.x,
-            y: origin.y,
-            width: (xs.max() ?? 0) - origin.x,
-            height: (ys.max() ?? 0) - origin.y
-        )
-    }
-}
-
 public struct ReceiptOCRTextLine: Equatable, Sendable {
     public let text: String
     public let confidence: Float
     /// Where Vision found the line: normalized to the image, origin at the lower-left corner.
     public let boundingBox: CGRect?
     /// ``ReceiptOCRRowBuilder`` uses the corners to join the lines of one printed row.
-    public let corners: ReceiptTextCorners?
+    public let corners: ReceiptQuadrilateral?
 
     /// Creates a line. Without `corners`, the text is taken to be level in `boundingBox`.
     public init(
         text: String,
         confidence: Float,
         boundingBox: CGRect? = nil,
-        corners: ReceiptTextCorners? = nil
+        corners: ReceiptQuadrilateral? = nil
     ) {
         self.text = text
         self.confidence = confidence
         self.boundingBox = boundingBox
-        self.corners = corners ?? boundingBox.map(ReceiptTextCorners.init(box:))
+        self.corners = corners ?? boundingBox.map(ReceiptQuadrilateral.init(box:))
     }
 
     /// The same line with another reading of its text.
@@ -105,7 +45,7 @@ public struct ReceiptOCRTextLine: Equatable, Sendable {
             text: candidate.string,
             confidence: candidate.confidence,
             boundingBox: observation.boundingBox,
-            corners: ReceiptTextCorners(
+            corners: ReceiptQuadrilateral(
                 topLeft: observation.topLeft,
                 topRight: observation.topRight,
                 bottomRight: observation.bottomRight,

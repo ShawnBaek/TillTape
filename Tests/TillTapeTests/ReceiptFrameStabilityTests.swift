@@ -118,7 +118,7 @@ struct ReceiptFrameStabilityTests {
                 text: text,
                 confidence: 0.9,
                 boundingBox: CGRect(x: x, y: top, width: 0.2, height: 0.03 + rise),
-                corners: ReceiptTextCorners(
+                corners: ReceiptQuadrilateral(
                     topLeft: CGPoint(x: x, y: top + 0.03),
                     topRight: CGPoint(x: x + 0.2, y: top + 0.03 + rise),
                     bottomRight: CGPoint(x: x + 0.2, y: top + rise),

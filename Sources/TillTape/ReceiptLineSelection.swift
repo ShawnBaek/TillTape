@@ -443,14 +443,26 @@ extension ReceiptOCRResult {
     /// Printed rows the user can highlight, positioned on the photo as
     /// taken. Rows are grouped first, while the text is still level.
     public var selectableLines: [ReceiptSelectableLine] {
-        ReceiptSelectableLine.rows(
-            from: textLines.enumerated()
-                .compactMap { ReceiptSelectableLine(id: $0.offset, line: $0.element) }
-        )
-        .map { line in
-            let onPaper = line.unrotated(from: rotationDegrees)
-            return paper.map(onPaper.placed(on:)) ?? onPaper
-        }
+        ReceiptSelectableLine.rows(from: positionedLines).map(placedOnPhoto)
+    }
+
+    /// Every line of ``textLines`` by itself, positioned on the photo as taken, for marking on the
+    /// photo what was read.
+    ///
+    /// ``image`` may be flattened and turned, so positions in ``textLines`` do not fit the photo.
+    public var photoLines: [ReceiptSelectableLine] {
+        positionedLines.map(placedOnPhoto)
+    }
+
+    /// The lines whose place in ``image`` is known, positioned on it.
+    private var positionedLines: [ReceiptSelectableLine] {
+        textLines.enumerated()
+            .compactMap { ReceiptSelectableLine(id: $0.offset, line: $0.element) }
+    }
+
+    private func placedOnPhoto(_ line: ReceiptSelectableLine) -> ReceiptSelectableLine {
+        let onPaper = line.unrotated(from: rotationDegrees)
+        return paper.map(onPaper.placed(on:)) ?? onPaper
     }
 
     /// The OCR result limited to the given text lines. With none given, the whole receipt is

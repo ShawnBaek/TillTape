@@ -7,19 +7,26 @@ import Vision
 /// As with a marker in augmented reality, the four corners give the projection between the flat
 /// paper and the photo. The photo is warped through it before reading, and the lines read from
 /// the flat copy are placed back on the photo through the same projection.
-struct ReceiptPaper: Equatable, Sendable {
+///
+/// ``ReceiptOCRReader`` finds and flattens the paper of a photo by itself. To show the outline in a
+/// live camera preview, use ``ReceiptPaperDetector``.
+public struct ReceiptPaper: Equatable, Sendable {
     /// Corners in the photo, normalized with the origin at the lower left.
-    let corners: ReceiptTextCorners
+    public let corners: ReceiptQuadrilateral
+
+    public init(corners: ReceiptQuadrilateral) {
+        self.corners = corners
+    }
 
     /// Finds the paper, or returns nil when no believable outline is in the photo.
     ///
-    /// Blocks its thread, so call it on ``ReceiptVisionQueue``.
+    /// Blocks its thread, so call it on ``ReceiptVisionQueue`` or ``ReceiptPaperDetector``.
     static func detect(in image: CGImage) throws -> ReceiptPaper? {
         let request = VNDetectDocumentSegmentationRequest()
         try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
         guard let found = request.results?.first, found.confidence >= 0.5 else { return nil }
         let paper = ReceiptPaper(
-            corners: ReceiptTextCorners(
+            corners: ReceiptQuadrilateral(
                 topLeft: found.topLeft,
                 topRight: found.topRight,
                 bottomRight: found.bottomRight,
@@ -60,7 +67,7 @@ struct ReceiptPaper: Equatable, Sendable {
             )
         }
         return ReceiptPaper(
-            corners: ReceiptTextCorners(
+            corners: ReceiptQuadrilateral(
                 topLeft: move(corners.topLeft),
                 topRight: move(corners.topRight),
                 bottomRight: move(corners.bottomRight),
