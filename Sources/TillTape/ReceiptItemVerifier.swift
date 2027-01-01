@@ -28,10 +28,15 @@ enum ReceiptItemVerifier {
                 $0[ReceiptItemQuantityVerifier.normalized($1), default: 0] += 1
             }
         let headings = Set(rows.indices.filter { rules.printsColumnHeadings(rows[$0]) })
+        let names = items.compactMap(\.name)
         let purchased = items.filter { item in
             let label = ReceiptItemQuantityVerifier.normalized(item.name ?? "")
             guard !label.isEmpty else { return true }
-            if items.count > 1, ReceiptItemQuantityVerifier.isCountedPrice(item.name ?? "") {
+            if ReceiptItemQuantityVerifier.isQuantityRow(
+                item.name ?? "",
+                ofAnotherItemIn: names,
+                rows: rows
+            ) {
                 return false
             }
             if item.price == nil, let count = reductions[label], count > 0 {

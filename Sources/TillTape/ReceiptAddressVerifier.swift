@@ -12,17 +12,13 @@ enum ReceiptAddressVerifier {
     ///   - address: The address as the model read it, in lines or separated by commas.
     ///   - ocrLines: The OCR lines of the receipt.
     static func correctedAddress(_ address: String, ocrLines: [String]) -> String? {
-        let codeLengths = itemCodeLengths(in: ocrLines)
+        let codes = itemCodes(in: ocrLines)
         var removed = false
         let lines = address.split(separator: "\n")
             .compactMap { line -> String? in
                 let parts = line.split(separator: ", ")
                     .map { $0.trimmingCharacters(in: .whitespaces) }
-                let kept =
-                    parts.filter { !isForeign($0, codeLengths: codeLengths) }
-                    .map {
-                        $0.replacing(phoneNumber, with: "").trimmingCharacters(in: .whitespaces)
-                    }
+                let kept = parts.filter { !codes.contains($0) }.map(removingForeignText)
                     .filter { !$0.isEmpty }
                 removed = removed || kept != parts
                 return kept.isEmpty ? nil : kept.joined(separator: ", ")
@@ -31,41 +27,49 @@ enum ReceiptAddressVerifier {
         return corrected.isEmpty || isBranchName(corrected) ? nil : corrected
     }
 
-    /// A phone or fax label with at least six digits behind it, and everything after them.
-    private static var phoneNumber: Regex<Substring> {
-        /(?:\b(?:tel|tlf|t[ée]l[ée]phone|tel[ée]fono|phone|fax)|電話|电话|전화)[\s.:]*\(?\+?\d(?:[\s\-\/().]*\d){5,}.*$/
-            .ignoresCase()
+    /// The part without web addresses, phone numbers, and a date with time and what follows it.
+    /// Nothing is left of a priced line.
+    private static func removingForeignText(_ part: String) -> String {
+        if part.contains(/\p{Sc}\s?\d+[.,]\d{2}(?!\d)/)
+            || part.contains(/^(?:www[\s.]|https?:)/.ignoresCase())
+            || part.wholeMatch(of: /[^\s.]{4,}\.[a-z]{2,3}/.ignoresCase()) != nil
+        {
+            return ""
+        }
+        let saleTime = /\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\s+\d{1,2}:\d{2}.*$/
+        let webAddress = /\s(?:www\.|https?:)\S+/.ignoresCase()
+        let text = part.replacing(saleTime, with: "").replacing(webAddress, with: "")
+        return removingPhoneNumber(from: text).trimmingCharacters(in: .whitespaces)
     }
 
-    private static func isForeign(_ part: String, codeLengths: Set<Int>) -> Bool {
-        if part.contains(/\bwww\b|https?:/.ignoresCase())
-            || part.wholeMatch(of: /\s*\S{4,}\.[a-z]{2,3}\s*/) != nil
-        {
-            return true
-        }
-        if part.contains(/\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{2,4}/),
-            part.contains(/(?:^|\s)\d{1,2}:\d{2}/)
-        {
-            return true
-        }
-        if part.contains(/\p{Sc}\s?\d+[.,]\d{2}(?!\d)/) { return true }
-        return part.allSatisfy(\.isNumber) && codeLengths.contains(part.count)
-    }
-
-    /// The digit counts of the item codes the receipt prints before item names.
+    /// The part without a phone or fax label and the number of at least six digits behind it.
     ///
-    /// Two lines must start with codes of the same length. Five digits or fewer are left alone,
-    /// because a postal code also stands before a name ("38000 GRENOBLE").
-    private static func itemCodeLengths(in ocrLines: [String]) -> Set<Int> {
-        let counts = ocrLines.compactMap { $0.prefixMatch(of: /\s*(\d{6,})\s+\p{L}/)?.1.count }
-            .reduce(into: [Int: Int]()) { $0[$1, default: 0] += 1 }
-        return Set(counts.filter { $0.value >= 2 }.keys)
+    /// A word of Latin letters behind the number may belong to a postal code that stands right
+    /// after it ("Tel: 01 42 60 12 34 75001 Paris"), so such a part stays as it is.
+    private static func removingPhoneNumber(from part: String) -> String {
+        let phoneNumber =
+            /(?:\b(?:tel|tlf|t[ée]l[ée]phone|tel[ée]fono|phone|fax)|電話|电话|전화)[\s.:]*\(?\+?\d(?:[\s\-\/().]*\d){5,}/
+            .ignoresCase()
+        guard let match = part.firstMatch(of: phoneNumber),
+            part[match.range.upperBound...].prefixMatch(of: /\s*[A-Za-zÀ-ÿ]/) == nil
+        else { return part }
+        return part.replacingCharacters(in: match.range, with: "")
+    }
+
+    /// The codes of six digits or more that the receipt prints before item names.
+    ///
+    /// At least two lines must start with a code of the same length, because a postal code can
+    /// also stand before a name ("768794 SINGAPORE").
+    private static func itemCodes(in ocrLines: [String]) -> Set<String> {
+        let codes = ocrLines.compactMap { $0.prefixMatch(of: /\s*(\d{6,})\s+\p{L}/) }
+            .map { String($0.1) }
+        return Set(Dictionary(grouping: codes, by: \.count).values.filter { $0.count > 1 }.joined())
     }
 
     /// Whether the text is only the name of a branch, as Chinese and Japanese receipts print it
-    /// ("金山店"): it ends with the character for shop and has neither a number nor a street.
+    /// ("金山店"): it ends with the character for shop and names no number, street or district.
     private static func isBranchName(_ text: String) -> Bool {
-        text.hasSuffix("店") && !text.contains(where: \.isNumber)
-            && !text.contains { "路街道巷弄町村".contains($0) }
+        text.hasSuffix("店") && !text.contains(/\d/)
+            && !text.contains { "路街道巷弄町村市区區县縣県府省".contains($0) }
     }
 }

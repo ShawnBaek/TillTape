@@ -172,7 +172,13 @@ public struct ReceiptExtractionDraft: Equatable, Sendable {
             {
                 quantity = nil
             }
-            if let read = quantity, let name,
+            if let counted = name.flatMap(ReceiptItemQuantityVerifier.portionCount),
+                (quantity ?? 1) <= 1 || quantity == counted.quantity
+            {
+                name = counted.name
+                quantity = counted.quantity
+            }
+            else if let read = quantity, let name,
                 ReceiptItemQuantityVerifier.isUnprinted(
                     quantity: read,
                     name: name,
@@ -197,7 +203,7 @@ public struct ReceiptExtractionDraft: Equatable, Sendable {
                 quantity = printed
             }
             subItems[index] = ReceiptModel.ReceiptItemModel(
-                name: name.map(ReceiptItemQuantityVerifier.removingPortionCount),
+                name: name,
                 price: item.price,
                 quantity: quantity,
                 currencyCode: item.currencyCode

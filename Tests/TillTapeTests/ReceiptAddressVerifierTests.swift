@@ -16,6 +16,10 @@ struct ReceiptAddressVerifierTests {
             ("BRENDA ROAD, HARTLEPOOL, 745238", "BRENDA ROAD, HARTLEPOOL"),
             ("98 Main Street\n212280105 WAFERS $1.89", "98 Main Street"),
             ("5 High Street\nwww.shop.com", "5 High Street"),
+            ("5 High Street www.shop.com", "5 High Street"),
+            ("TEL 03-1234-5678 東京都渋谷区道玄坂2-1", "東京都渋谷区道玄坂2-1"),
+            ("전화 02-555-1234 서울시 강남구 역삼동 123", "서울시 강남구 역삼동 123"),
+            ("51 CENTRAL 1 #01-04 29/10/2026 13:07", "51 CENTRAL 1 #01-04"),
             ("51 CENTRAL 1 #01-04\n29/10/2026 13:07 T002", "51 CENTRAL 1 #01-04"),
         ]
     )
@@ -33,6 +37,9 @@ struct ReceiptAddressVerifierTests {
             "C/ Traspalau,8 , Guissona",
             "常兴路126号常兴广场一层1号店",
             "上海市南京东路新世界店",
+            "深圳市南山区海岸城店",
+            "大阪府大阪市北区梅田店",
+            "12 rue de Rivoli Tel: 01 42 60 12 34 75001 Paris",
             "Hotel Telford 123456, Bath",
         ]
     )
@@ -40,7 +47,7 @@ struct ReceiptAddressVerifierTests {
         #expect(
             ReceiptAddressVerifier.correctedAddress(
                 address,
-                ocrLines: ["38000 GRENOBLE", "768794 SINGAPORE", "TEL 6757 7732"]
+                ocrLines: itemLines + ["38000 GRENOBLE", "TEL 6757 7732"]
             ) == address
         )
     }

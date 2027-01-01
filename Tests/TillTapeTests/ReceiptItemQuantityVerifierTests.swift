@@ -181,17 +181,19 @@ struct ReceiptItemQuantityVerifierTests {
         return draft.subItems
     }
 
+    private static let unprintedQuantities: [(String, Double, Int, String)] = [
+        ("PIZZA POLLO", 3.19, 2, "PIZZA POLLO 3.19"),
+        ("TORTILLAS", 1.29, 10, "TORTILLAS 10% 1,29"),
+        ("CRESTA 2U", 1.59, 2, "CRESTA 2U 1,59"),
+        ("FILET DE POULET X2 S/OG", 5.53, 2, "FILET DE POULET X2 S/OG 5,53"),
+        ("TORRO XOCOL", 3.10, 300, "TORRO XOCOL N 300 G.. 3,10"),
+        ("COLA 500ml", 126, 126, "COLA 500ml *126"),
+        ("BEANS", 2, 896_634, "BEANS 896634 2.00"),
+    ]
+
     @Test(
         "A quantity that no row prints is dropped",
-        arguments: [
-            ("PIZZA POLLO", 3.19, 2, "PIZZA POLLO 3.19"),
-            ("TORTILLAS", 1.29, 10, "TORTILLAS 10% 1,29"),
-            ("CRESTA 2U", 1.59, 2, "CRESTA 2U 1,59"),
-            ("FILET DE POULET X2 S/OG", 5.53, 2, "FILET DE POULET X2 S/OG 5,53"),
-            ("TORRO XOCOL", 3.10, 300, "TORRO XOCOL N 300 G.. 3,10"),
-            ("COLA 500ml", 126, 126, "COLA 500ml *126"),
-            ("BEANS", 2, 896_634, "BEANS 896634 2.00"),
-        ]
+        arguments: unprintedQuantities
     )
     func dropsUnprintedQuantity(name: String, price: Double, quantity: Int, row: String) {
         #expect(
@@ -200,17 +202,31 @@ struct ReceiptItemQuantityVerifierTests {
         )
     }
 
+    private static let printedQuantities: [(String, Double, Int, [String])] = [
+        ("LATTE", 9.0, 2, ["2 LATTE 9.00"]),
+        ("NOODLES", 338, 2, ["NOODLES 2.00 169.0 338.0"]),
+        ("A 2 double mint", 3, 2, ["A 2 double mint 3.00"]),
+        ("Fried Beef 2X", 8.9, 2, ["Fried Beef 2X 8.90"]),
+        ("TAZA", 3.09, 2, ["TAZA 3,09", "TAZA 3,09"]),
+        ("BREAD", 4, 2, ["BREAD", "2 PCS 4.00"]),
+        ("NOT PRINTED", 4, 2, ["BREAD 4.00"]),
+        ("Brezel", 3, 3, ["3 Brezel 3,00", "1 Kaffee 2,50"]),
+        ("ACQUA NAT", 3, 2, ["ACQUA NAT 2,000 x 1,50 3,00"]),
+        ("AQUA", 6000, 2, ["AQUA 2.000 3.000 6.000"]),
+        ("COKE", 3, 2, ["02 COKE 3.00"]),
+        ("弁当セット", 800, 2, ["弁当セット ２個 ¥800"]),
+        ("신라면컵", 1000, 3, ["신라면컵", "8801043014809", "1,000 3 3,000"]),
+        ("COFFEE", 3, 2, ["COFFEE", "2 x 1.50", "3.00"]),
+        ("美式咖啡 2杯", 56, 2, ["美式咖啡 2杯 56.00"]),
+        ("김밥전문 2개", 7000, 2, ["김밥전문 2개 7,000"]),
+        ("신라면x2", 3000, 2, ["신라면x2 3,000"]),
+        ("Latte (2)", 9, 2, ["Latte (2) 9.00"]),
+        ("Samosa 2pcs", 4, 2, ["Samosa 2pcs 4.00"]),
+    ]
+
     @Test(
         "A quantity the receipt prints stays",
-        arguments: [
-            ("LATTE", 9.0, 2, ["2 LATTE 9.00"]),
-            ("NOODLES", 338, 2, ["NOODLES 2.00 169.0 338.0"]),
-            ("A 2 double mint", 3, 2, ["A 2 double mint 3.00"]),
-            ("Fried Beef 2X", 8.9, 2, ["Fried Beef 2X 8.90"]),
-            ("TAZA", 3.09, 2, ["TAZA 3,09", "TAZA 3,09"]),
-            ("BREAD", 4, 2, ["BREAD", "2 PCS 4.00"]),
-            ("NOT PRINTED", 4, 2, ["BREAD 4.00"]),
-        ]
+        arguments: printedQuantities
     )
     func keepsPrintedQuantity(name: String, price: Double, quantity: Int, rows: [String]) {
         #expect(corrected([(name, price, quantity)], rows: rows)[0].quantity == quantity)
@@ -249,9 +265,25 @@ struct ReceiptItemQuantityVerifierTests {
         )
     }
 
-    @Test("The portion count behind a Chinese item name is not part of the name")
+    @Test("A quantity row gives nothing to an item with a shorter name or another price")
+    func quantityRowOfLongerName() {
+        #expect(
+            corrected(
+                [("YOGURT", 0.99, 1), ("YOGURT STRAWB", 2.97, 1)],
+                rows: ["YOGURT 0.99", "YOGURT STRAWB 2.97", "3 x 0.99"]
+            )
+            .map(\.quantity) == [1, 3]
+        )
+    }
+
+    @Test("The portion count behind a Chinese item name becomes the quantity")
     func portionCount() {
-        #expect(ReceiptItemQuantityVerifier.removingPortionCount(from: "烤肉 /1份") == "烤肉")
-        #expect(ReceiptItemQuantityVerifier.removingPortionCount(from: "1份") == "1份")
+        let items = corrected(
+            [("烤肉自助 /1份", 49.9, 1), ("宫保鸡丁 2份", 56, 2), ("酸菜鱼片 2份", 80, nil)],
+            rows: ["烤肉自助 /1份 49.9", "宫保鸡丁 2份 56.00", "酸菜鱼片 2份 80.00"]
+        )
+        #expect(items.map(\.name) == ["烤肉自助", "宫保鸡丁", "酸菜鱼片"])
+        #expect(items.map(\.quantity) == [1, 2, 2])
+        #expect(ReceiptItemQuantityVerifier.portionCount(in: "1份") == nil)
     }
 }

@@ -130,5 +130,7 @@ struct ReceiptItemVerifierTests {
         let rows = ["VINEGAR 3.98", "2 @ $1.99"]
         #expect(names([item("VINEGAR", 3.98), item("2 @ $1.99", 1.99)], rows: rows) == ["VINEGAR"])
         #expect(names([item("2 @ $1.99", 1.99)], rows: rows) == ["2 @ $1.99"])
+        let priced = [item("VINEGAR", nil), item("2 @ $1.99", 3.98)]
+        #expect(names(priced, rows: ["VINEGAR", "2 @ $1.99 3.98"]).count == 2)
     }
 }
