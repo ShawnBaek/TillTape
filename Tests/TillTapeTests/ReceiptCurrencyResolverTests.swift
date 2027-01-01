@@ -195,6 +195,13 @@ struct ReceiptCurrencyResolverTests {
             ["Order ID 12345"],
             ["CHECK IN 12345"],
             ["München, DE 80336"],
+            ["ID 65027"],
+            ["DE 80336"],
+            ["IN 12345"],
+            ["Ref", "CA 940401"],
+            ["Washington 12345"],
+            ["CIF: RO12345678"],
+            ["NIF: 501234567"],
             ["Receipt No. S123456"],
             ["Invoice S310105"],
             ["SKU B12 2EA"],
@@ -218,6 +225,9 @@ struct ReceiptCurrencyResolverTests {
             ("Blk 768 Woodlands Ave 6 S730768", "SG"), ("51200 Kuala Lumpur", "MY"),
             ("Jl. Sudirman No. 1", "ID"), ("อ.เมือง จ.เชียงใหม่", "TH"),
             ("Quận 1, TP. HCM", "VN"), ("New York, NY 10001", "US"),
+            ("2160 Example Turnpike\nCommack\nNY 11725", "US"),
+            ("98 Example Hwy\nCommack, New York 11725-3432", "US"),
+            ("C Example, 2-4\nCIF: B-12345678", "ES"), ("N.I.F. A12345678", "ES"),
             ("10 Downing Street, London SW1A 2AA", "GB"),
         ]
     )

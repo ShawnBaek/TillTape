@@ -142,10 +142,13 @@ struct ReceiptReadingEventEmitter {
     let keepsNotesOnOneLine: Bool
     /// Decides the currency, or nil when there are no OCR lines and the model's currency stands.
     private let currencyResolver: ReceiptCurrencyResolver?
-    /// The OCR lines that amounts are checked against, so a misread amount never reaches the app.
+    /// The OCR lines that amounts and the date are checked against, so a misread one never
+    /// reaches the app.
     private let ocrLines: [String]
 
     private var emittedStages = Set<Stage>()
+    /// The country of the address, or else the one the model read, known once the total is finished.
+    private var countryCode: String?
     /// The currency of the total, known once the total and the country are finished.
     private var currencyCode: String?
     /// The total after the check against the OCR lines, known once the total is finished.
@@ -181,7 +184,7 @@ struct ReceiptReadingEventEmitter {
         var events = [ReceiptExtractionEvent]()
         if isFinished(.total), markEmitted(.location) {
             let read = Self.text(reading.currencyCode)
-            let countryCode = currencyResolver?.addressCountryCode ?? Self.text(reading.countryCode)
+            countryCode = currencyResolver?.addressCountryCode ?? Self.text(reading.countryCode)
             currencyCode =
                 currencyResolver.map { $0.currencyCode(read: read, countryCode: countryCode) }
                 ?? read
@@ -213,7 +216,12 @@ struct ReceiptReadingEventEmitter {
                 )
             )
         }
-        if isFinished(.date), markEmitted(.date), let createdAt = Self.text(reading.createdAt) {
+        if isFinished(.date), markEmitted(.date), let read = Self.text(reading.createdAt) {
+            let createdAt = ReceiptDateVerifier.correctedCreatedAt(
+                read,
+                countryCode: countryCode,
+                ocrLines: ocrLines
+            )
             events.append(ReceiptExtractionEvent(kind: .date, createdAt: createdAt))
         }
         if isFinished(.category), markEmitted(.category), let category = reading.category {

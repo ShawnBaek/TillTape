@@ -29,7 +29,7 @@ public struct ReceiptCountryRules: Codable, Equatable, Sendable {
     public let languages: [String]
     public let taxLabels: [String]
     /// Regular expressions for text that only an address in this country has, such as a province
-    /// before a city. Upper and lower case matter.
+    /// before a city, or only its tax numbers. Upper and lower case matter.
     public let addressClues: [String]?
     /// A regular expression for each ``ReceiptAddress/Kind`` whose first group is the value.
     /// Upper and lower case do not matter. A kind without a pattern is not split off.
