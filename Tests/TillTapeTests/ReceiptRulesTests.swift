@@ -30,27 +30,19 @@ struct ReceiptRulesTests {
         }
     }
 
-    @Test("The model is told the total labels of the languages the receipt prints")
-    func guidanceForPrintedLanguages() {
-        let guidance = ReceiptRules.shared.totalGuidance(for: ["아메리카노 4,500", "합 계 4,500"])
-        #expect(guidance.contains("- Korean: 합계, 총액, 결제금액, 승인금액, 최종금액"))
-        #expect(guidance.contains("소계"))
-        #expect(!guidance.contains("- Thai: "))
-    }
-
-    @Test("A receipt without a known label gets the labels of every language")
-    func guidanceWithoutPrintedLabel() {
-        let guidance = ReceiptRules.shared.totalGuidance(for: ["COFFEE 4.50"])
+    @Test("The model is told the total labels of every language")
+    func guidanceNamesEveryLanguage() {
+        let guidance = ReceiptRules.shared.totalGuidance
         for language in ReceiptRules.shared.languages {
-            #expect(guidance.contains("- \(language.name): "))
+            #expect(
+                guidance.contains(
+                    "- \(language.name): \(language.totalLabels.joined(separator: ", "))"
+                )
+            )
+            for label in language.subtotalLabels {
+                #expect(guidance.contains(label))
+            }
         }
-    }
-
-    @Test("A language without subtotal labels still gets examples of them")
-    func guidanceWithoutSubtotalLabels() {
-        let guidance = ReceiptRules.shared.totalGuidance(for: ["Totalt 45,00"])
-        #expect(!guidance.contains("- English: "))
-        #expect(guidance.contains("sub-total"))
     }
 
     @Test(
@@ -59,7 +51,7 @@ struct ReceiptRulesTests {
     )
     func payableLabel(row: String) {
         #expect(ReceiptRules.shared.printsTotalLabel(row))
-        #expect(ReceiptRules.shared.totalGuidance(for: [row]).contains("amount payable"))
+        #expect(ReceiptRules.shared.totalGuidance.contains("amount payable"))
         #expect(
             !ReceiptOCRLineItemExtractor.isLikelyItem(.init(name: row, price: 6.35, quantity: 1))
         )
