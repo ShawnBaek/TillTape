@@ -12,13 +12,21 @@ enum ReceiptDateVerifier {
     private struct PrintedDate {
         let numbers: [Substring]
 
-        /// The ISO 8601 date in the first order that gives a date that exists, or nil.
-        func isoDate(in orders: [[Part]]) -> String? {
-            orders.lazy.compactMap(isoDate(in:)).first
+        /// The ISO 8601 date, or nil when the receipt does not settle it.
+        ///
+        /// A date that starts with a full year has one reading. Any other is read in `order`. When
+        /// that gives no date, a date with a full year is still clear if only one order fits
+        /// (12/25/2026).
+        func isoDate(in order: [Part]?) -> String? {
+            if numbers[0].count == 4 { return isoDate(ordered: yearFirst) }
+            if let order, let date = isoDate(ordered: order) { return date }
+            guard numbers[2].count == 4 else { return nil }
+            let dates = Set([dayFirst, monthFirst].compactMap(isoDate(ordered:)))
+            return dates.count == 1 ? dates.first : nil
         }
 
         /// The ISO 8601 date in `order`, or nil when there is no such date.
-        func isoDate(in order: [Part]) -> String? {
+        private func isoDate(ordered order: [Part]) -> String? {
             var components = DateComponents()
             for (part, text) in zip(order, numbers) {
                 guard let number = Int(text) else { return nil }
@@ -30,16 +38,16 @@ enum ReceiptDateVerifier {
                 default: return nil
                 }
             }
-            // A year of another calendar, such as the Buddhist 2569, stays as read.
             guard let year = components.year, let month = components.month,
-                let day = components.day, (1990...2099).contains(year),
+                let day = components.day, plausibleYears.contains(year),
                 components.isValidDate(in: Calendar(identifier: .gregorian))
             else { return nil }
-            return "\(year)-\(ReceiptDateVerifier.twoDigits(month))"
-                + "-\(ReceiptDateVerifier.twoDigits(day))"
+            return "\(year)-\(twoDigits(month))-\(twoDigits(day))"
         }
     }
 
+    /// Leaves out the years of other calendars, such as the Buddhist 2569, also printed as 69.
+    private static let plausibleYears = 1990...2049
     private static let yearFirst: [Part] = [.year, .month, .day]
     private static let dayFirst: [Part] = [.day, .month, .year]
     private static let monthFirst: [Part] = [.month, .day, .year]
@@ -61,17 +69,19 @@ enum ReceiptDateVerifier {
             guard let order, order.last == .year else { return read }
             let date = String(match.0)
             let swapped = "\(match.1)-\(match.3)-\(match.2)"
-            let printed = Set(
-                ocrLines.flatMap(printedDates)
-                    .compactMap { $0.isoDate(in: order) ?? $0.isoDate(in: yearFirst) }
-            )
+            let printed = Set(ocrLines.flatMap(printedDates).compactMap { $0.isoDate(in: order) })
             guard printed.contains(swapped), !printed.contains(date) else { return read }
             return swapped + read[match.range.upperBound...]
         }
 
-        let orders = [order, dayFirst, monthFirst, yearFirst].compactMap(\.self)
-        guard let date = printedDates(in: read).first?.isoDate(in: orders) else { return read }
-        return [date, time(in: read)].compactMap(\.self).joined(separator: "T")
+        guard
+            let match = read.prefixMatch(
+                of: /(\d{1,4}) ?([.\/\-]) ?(\d{1,2}) ?\2 ?(\d{4}|\d{1,2})(?![.\/\-]?\d)/
+            ),
+            let date = PrintedDate(numbers: [match.1, match.3, match.4]).isoDate(in: order),
+            let time = isoTime(read[match.range.upperBound...])
+        else { return read }
+        return date + time
     }
 
     /// The order of day, month and year in a country with bundled rules.
@@ -80,6 +90,8 @@ enum ReceiptDateVerifier {
         guard
             let country = ReceiptRules.shared.countries
                 .first(where: { $0.country == code || $0.alpha3 == code }),
+            // A Japanese year of two digits can be one of the era: 08 is 2026 as well as 2008.
+            country.country != "JP",
             let language = country.languages.first,
             let format = DateFormatter.dateFormat(
                 fromTemplate: "yMd",
@@ -113,19 +125,25 @@ enum ReceiptDateVerifier {
         .map { PrintedDate(numbers: [$0.1, $0.3, $0.4]) }
     }
 
-    /// The time in `text` as `HH:mm` or `HH:mm:ss`, or nil when it has none.
-    private static func time(in text: String) -> String? {
-        guard
-            let match = text.firstMatch(
-                of: /(\d{1,2}):(\d{2})(:\d{2})?(?: ?([AaPp])\.?[Mm])?(?!\d)/
-            ),
-            var hour = Int(match.1), let minute = Int(match.2), minute < 60
+    /// The text after a date as the time of ISO 8601, or nil when it is anything but a time.
+    ///
+    /// - Returns: An empty string for no text, and otherwise the time after a `T`, with the seconds
+    ///   and the time zone when the text has them.
+    private static func isoTime(_ text: Substring) -> String? {
+        guard text.contains(where: { !$0.isWhitespace }) else { return "" }
+        let pattern =
+            /[T,\s]*(am|pm|오전|오후|上午|下午|午前|午後)?\s*(\d{1,2})[:.h](\d{2})(?:[:.](\d{2}))?\s*(?:([ap])\.?\s?(?:m\.?)?)?\s*(Z|[+\-]\d{2}:?\d{2})?\s*/
+            .ignoresCase()
+        guard let match = text.wholeMatch(of: pattern),
+            var hour = Int(match.2), hour < 24, let minute = Int(match.3), minute < 60
         else { return nil }
-        if let half = match.4?.lowercased() {
-            hour = hour % 12 + (half == "p" ? 12 : 0)
+        if let half = match.1 ?? match.5 {
+            let isAfternoon = ["p", "pm", "오후", "下午", "午後"].contains(half.lowercased())
+            guard isAfternoon || hour <= 12 else { return nil }
+            hour = hour % 12 + (isAfternoon ? 12 : 0)
         }
-        guard hour < 24 else { return nil }
-        return "\(twoDigits(hour)):\(match.2)\(match.3 ?? "")"
+        let seconds = match.4.map { ":\($0)" } ?? ""
+        return "T\(twoDigits(hour)):\(match.3)\(seconds)\(match.6 ?? "")"
     }
 
     private static func twoDigits(_ number: Int) -> String {

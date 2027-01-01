@@ -128,11 +128,14 @@ TillTape has its own small tool, `tilltape-eval`, and does not use that framewor
    ```
 
    - `alpha3`: the ISO 3166-1 three-letter code.
+   - `languages`: the first one, with the country, also decides in which order a date such as
+     04/05/2026 is read.
    - `addressClues` (optional): regular expressions for text that only an address in this country
-     has, such as a province before a city, or only its tax numbers, such as a Spanish CIF. They set the receipt's country, and its currency when
-     that is not clearly printed, so a miss is better than a wrong match: a city name alone is also a dish or a shop. Upper and
-     lower case matter, and the lines are searched as one text with line breaks. Add an address
-     and a few similar texts that are not addresses to `ReceiptCurrencyResolverTests.swift`.
+     has, such as a province before a city, or only its tax numbers, such as a Spanish CIF. They
+     set the receipt's country, and its currency when that is not clearly printed, so a miss is
+     better than a wrong match: a city name alone is also a dish or a shop. Upper and lower case
+     matter, and the lines are searched as one text with line breaks. Add an address and a few
+     similar texts that are not addresses to `ReceiptCurrencyResolverTests.swift`.
    - `addressPatterns` (optional): regular expressions that split an address into the parts of
      [RFC 9553](https://www.rfc-editor.org/rfc/rfc9553.html#section-2.5.1): `postcode`, `region`,
      `locality` (city or town) and `district`. Each has exactly one group, which is the value. Leave

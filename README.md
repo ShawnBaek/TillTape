@@ -33,7 +33,7 @@ and whether the model reads text, the photo or both.
 Many receipts print no currency, or only a `$` that several share. The strongest hint then decides:
 
 1. the currency the receipt clearly prints, such as `₩`, `KRW` or `US$`
-2. the country of the printed address
+2. the country of the printed address or tax number
 3. the country the model read from the rest of the text
 4. the language, when its receipts are practically always in one currency, such as Korean
 5. `fallbackCurrencyCode`, such as the currency of where the device is
@@ -81,7 +81,7 @@ the flattened copy.
 
 | Field | Standard |
 |---|---|
-| Date | ISO 8601 |
+| Date | ISO 8601, or as printed when day and month are not clear |
 | Currency | ISO 4217 |
 | Country | ISO 3166-1 |
 | Address | The `Address` object of [RFC 9553](https://www.rfc-editor.org/rfc/rfc9553.html#section-2.5.1) |

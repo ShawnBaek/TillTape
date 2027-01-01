@@ -199,6 +199,10 @@ struct ReceiptCurrencyResolverTests {
             ["DE 80336"],
             ["IN 12345"],
             ["Ref", "CA 940401"],
+            ["CA 12345"],
+            ["TX 12345"],
+            ["Order", "TN 10234"],
+            ["Via Roma 1", "MI 20121"],
             ["Washington 12345"],
             ["CIF: RO12345678"],
             ["NIF: 501234567"],
@@ -228,6 +232,7 @@ struct ReceiptCurrencyResolverTests {
             ("2160 Example Turnpike\nCommack\nNY 11725", "US"),
             ("98 Example Hwy\nCommack, New York 11725-3432", "US"),
             ("C Example, 2-4\nCIF: B-12345678", "ES"), ("N.I.F. A12345678", "ES"),
+            ("NIF: 12345678Z", "ES"), ("CIF: ESB12345678", "ES"), ("Denver\nCO 80202", "US"),
             ("10 Downing Street, London SW1A 2AA", "GB"),
         ]
     )
