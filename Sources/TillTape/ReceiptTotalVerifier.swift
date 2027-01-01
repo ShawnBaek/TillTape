@@ -211,6 +211,19 @@ public enum ReceiptTotalVerifier {
         }
     }
 
+    /// The line with the amounts that OCR split after a dot or comma joined again, as the model
+    /// reads it: "2. 20" becomes "2.20" and "6, 940" becomes "6,940".
+    ///
+    /// The model takes a split amount for two numbers or adds digits to it. A mark and a space
+    /// also follow a number in a list ("1. 100 Plus") and the parts of a date ("2026. 10. 11"),
+    /// so a line where a word follows the digits, or with such a date, stays as it is.
+    static func joiningSplitAmounts(_ line: String) -> String {
+        guard !line.contains(/\d[.,] \d+[.,] \d{1,2}(?!\d)/),
+            !line.contains(/\d[.,] \d{2,3} ?\p{L}{2}/)
+        else { return line }
+        return joiningDecimals(joiningThousands(line))
+    }
+
     /// The largest amount a receipt total is checked against. Longer digit runs are barcodes,
     /// card numbers or approval numbers, and their hundredths would not fit ``key(_:)``.
     static let largestAmount = 1_000_000_000_000.0
