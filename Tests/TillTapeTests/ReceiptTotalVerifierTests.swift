@@ -344,12 +344,14 @@ struct ReceiptTotalVerifierTests {
         "A Korean supply value becomes the amount with tax when all three are printed",
         arguments: [
             (23428, "KRW", ["23,428", "2. 342", "50,540", "25,770"], 25770),
-            (10000, "KRW", ["10,000", "1,000", "11,000"], 11000),
+            (4091, "KRW", ["과세물품 4,091", "부가세 409", "합계 4,500"], 4500),
+            (10000, "KRW", ["합계 11,000", "할인 -1,000", "결제금액 10,000"], nil),
+            (20000, "KRW", ["합계 20,000", "받은금액 22,000", "거스름돈 2,000"], nil),
             (25770, "KRW", ["23,428", "2,342", "25,770"], nil),
             (23428, "KRW", ["23,428", "25,770"], nil),
             (23428, "KRW", ["23,428", "2,342"], nil),
-            (10000, "JPY", ["10,000", "1,000", "11,000"], nil),
-            (10000, nil, ["10,000", "1,000", "11,000"], nil),
+            (23428, "JPY", ["23,428", "2,342", "25,770"], nil),
+            (23428, nil, ["23,428", "2,342", "25,770"], nil),
         ] as [(Double, String?, [String], Double?)]
     )
     func addsKoreanTax(total: Double, currency: String?, lines: [String], expected: Double?) {

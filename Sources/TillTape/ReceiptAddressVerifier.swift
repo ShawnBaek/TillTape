@@ -50,7 +50,7 @@ enum ReceiptAddressVerifier {
     /// in a house number or postal code.
     private static func removingCompanyName(from address: String) -> String {
         let companyName =
-            /[^\d,\n]*\s(?:GmbH|KG|AG|Ltd|Limited|Sdn\.? Bhd|S\.?p\.?A|S\.?r\.?l|SARL|S\.L|Inc|LLC)\.?\s*[,\n]\s*/
+            /[^\d,\n]*\s(?:GmbH|KG|AG|Ltd|Limited|Sdn\.? Bhd|S\.p\.A|S\.?r\.?l|SARL|S\.L|Inc|LLC)\.?\s*[,\n]\s*/
             .ignoresCase()
         guard let match = address.prefixMatch(of: companyName) else { return address }
         let rest = address[match.range.upperBound...]

@@ -21,6 +21,7 @@ struct ReceiptAddressVerifierTests {
             ("전화 02-555-1234 서울시 강남구 역삼동 123", "서울시 강남구 역삼동 123"),
             ("東京都渋谷区道玄坂2-1 Tel 03-1234-5678 Fax", "東京都渋谷区道玄坂2-1"),
             ("Muster GmbH & Co. KG, Hauptstraße 5, 10115 Berlin", "Hauptstraße 5, 10115 Berlin"),
+            ("Esempio S.p.A., Via Roma 1, 20121 Milano", "Via Roma 1, 20121 Milano"),
             ("Kopi Sdn Bhd\n12 Jalan Besar", "12 Jalan Besar"),
             ("51 CENTRAL 1 #01-04 29/10/2026 13:07", "51 CENTRAL 1 #01-04"),
             ("51 CENTRAL 1 #01-04\n29/10/2026 13:07 T002", "51 CENTRAL 1 #01-04"),
@@ -46,6 +47,8 @@ struct ReceiptAddressVerifierTests {
             "Hotel Telford 123456, Bath",
             "Sri Rampai, 53300 Kuala Lumpur",
             "Muster GmbH, Berlin",
+            "Royal Leamington Spa, CV32 4LY",
+            "Boston Spa\nLS23 6AA",
             "Zagreb Tag, 10115 Berlin",
         ]
     )

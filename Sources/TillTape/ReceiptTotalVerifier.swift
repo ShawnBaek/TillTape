@@ -182,17 +182,24 @@ public enum ReceiptTotalVerifier {
     /// A Korean receipt splits the amount paid into the supply value and a tax of a tenth of it
     /// (23,428 and 2,342 of 25,770), and the model can take the supply value for the total. All
     /// three must be printed.
+    ///
+    /// The amount paid is a multiple of ten won, so a `total` that is one too stands: a discount or
+    /// the change can also be a tenth of it (11,000 less 1,000).
     private static func amountWithKoreanTax(
         _ total: Double,
         currencyCode: String?,
         ocrLines: [String]
     ) -> Double? {
-        guard currencyCode == "KRW", total >= 10, total == total.rounded() else { return nil }
+        guard currencyCode == "KRW", total >= 10, total == total.rounded(),
+            total.remainder(dividingBy: 10) != 0
+        else { return nil }
         let printed = amounts(in: ocrLines)
         guard printed[key(total)] != nil else { return nil }
         let tax = (total / 10).rounded(.down)
         let candidates = [tax, tax + 1].filter { printed[key($0)] != nil }
-            .compactMap { printed[key(total + $0)] }
+            .map { total + $0 }
+            .filter { $0.remainder(dividingBy: 10) == 0 }
+            .compactMap { printed[key($0)] }
         return candidates.count == 1 ? candidates.first : nil
     }
 
