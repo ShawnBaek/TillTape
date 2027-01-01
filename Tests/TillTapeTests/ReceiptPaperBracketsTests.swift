@@ -20,17 +20,16 @@ struct ReceiptPaperBracketsTests {
         #expect(bounds(gap: 40).contains(attached))
     }
 
-    @Test("Confirming closes in on the paper and ends where it began")
-    func confirmation() {
+    @Test("Confirming closes in on the paper")
+    func squeeze() {
         let attached = bounds(gap: 6)
-        let halfway = bounds(gap: 6, confirmation: 0.5)
-        #expect(attached.contains(halfway))
-        #expect(attached.width - halfway.width > 5)
-        #expect(abs(bounds(gap: 6, confirmation: 1).width - attached.width) < 0.001)
+        let closed = bounds(gap: 6, squeeze: 1)
+        #expect(attached.contains(closed))
+        #expect(attached.width - closed.width > 5)
     }
 
     @Test("Each bracket is open, with its arms on the edges of tilted paper")
-    func tiltedPaper() {
+    func tiltedPaper() throws {
         let tilted = ReceiptQuadrilateral(
             topLeft: CGPoint(x: 0.3, y: 0.9),
             topRight: CGPoint(x: 0.9, y: 0.7),
@@ -39,9 +38,18 @@ struct ReceiptPaperBracketsTests {
         )
         let brackets = lines(of: ReceiptBracketShape(corners: tilted, gap: 0))
         #expect(brackets.count == 4)
-        for (bracket, corner) in zip(brackets, tilted.points(in: view)) {
-            #expect(bracket.count == 3)
-            #expect(hypot(bracket[1].x - corner.x, bracket[1].y - corner.y) < 0.001)
+        let corners = tilted.points(in: view)
+        for (index, bracket) in brackets.enumerated() {
+            try #require(bracket.count == 3)
+            let corner = corners[index]
+            #expect(distance(bracket[1], corner) < 0.001)
+            let neighbors = [corners[(index + 3) % 4], corners[(index + 1) % 4]]
+            for (end, neighbor) in zip([bracket[0], bracket[2]], neighbors) {
+                // A point on the edge adds nothing to the distance between its ends.
+                let detour = distance(corner, end) + distance(end, neighbor)
+                #expect(abs(detour - distance(corner, neighbor)) < 0.001)
+                #expect(distance(corner, end) > 10)
+            }
         }
     }
 
@@ -61,8 +69,12 @@ struct ReceiptPaperBracketsTests {
         #expect(points.allSatisfy { $0.x.isFinite && $0.y.isFinite })
     }
 
-    private func bounds(gap: CGFloat, confirmation: CGFloat = 0) -> CGRect {
-        ReceiptBracketShape(corners: level, gap: gap, confirmation: confirmation)
+    private func distance(_ first: CGPoint, _ second: CGPoint) -> CGFloat {
+        hypot(first.x - second.x, first.y - second.y)
+    }
+
+    private func bounds(gap: CGFloat, squeeze: CGFloat = 0) -> CGRect {
+        ReceiptBracketShape(corners: level, gap: gap, squeeze: squeeze)
             .path(in: view)
             .boundingRect
     }

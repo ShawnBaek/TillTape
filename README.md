@@ -16,7 +16,7 @@ recognition itself uses no network.
 | Module | Purpose |
 |---|---|
 | `TillTape` | Recognition. No UI, no user-facing text. |
-| `TillTapeUI` | Optional SwiftUI view for choosing receipt lines, with replaceable highlights. |
+| `TillTapeUI` | Optional SwiftUI views: choosing receipt lines, with replaceable highlights, and brackets on the paper in the camera. |
 | `tilltape-eval` | Measures accuracy per country. |
 
 ```swift
@@ -50,8 +50,8 @@ if let paper = try await detector.paper(in: frame) {
 ```
 
 `ReceiptPaperBrackets` in `TillTapeUI` draws brackets on those corners. They snap onto the paper,
-follow it and fade when it is lost, and the app sets their colors. With Reduce Motion on they only
-fade.
+follow it and fade when it is lost, and the app sets their colors. With Reduce Motion on only the
+fades are animated.
 
 ## How a photo is read
 

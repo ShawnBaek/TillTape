@@ -62,6 +62,15 @@ struct ReceiptPaperTests {
         let expected = slanted.photoPoint(for: CGPoint(x: 0.5, y: (90 + row * 80 - 13) / height))
         #expect(abs(total.center.x - expected.x) < 0.03)
         #expect(abs(total.center.y - expected.y) < 0.02)
+
+        let amount = try #require(result.photoLines.last { $0.text.contains("32.08") })
+        #expect(abs(amount.center.y - expected.y) < 0.03)
+        let paper = CGMutablePath()
+        paper.addLines(
+            between: slanted.corners.points(in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        )
+        paper.closeSubpath()
+        #expect(result.photoLines.allSatisfy { paper.contains($0.center) })
     }
 
     @Test("The live detector finds the corners of slanted paper")

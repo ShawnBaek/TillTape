@@ -1,8 +1,12 @@
 import CoreGraphics
 
-/// One recognized receipt line the user can highlight before analysis.
-/// Corners are normalized to the OCR image with the origin at the top-left.
+/// One recognized line and where it is on the photo.
+///
+/// Corners are normalized to the image with the origin at the top-left, ready for drawing, unlike
+/// those of ``ReceiptQuadrilateral``. In ``ReceiptOCRResult/selectableLines`` and
+/// ``ReceiptOCRResult/photoLines`` that image is the photo as taken.
 public struct ReceiptSelectableLine: Identifiable, Equatable, Sendable {
+    /// The position in the list the line came from.
     public let id: Int
     public let text: String
     public let topLeft: CGPoint

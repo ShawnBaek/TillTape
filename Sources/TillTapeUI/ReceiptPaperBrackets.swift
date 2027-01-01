@@ -4,38 +4,51 @@ import TillTape
 /// Four corner brackets that show the user which paper the camera has found.
 ///
 /// The brackets snap onto the paper from outside, follow it while it moves and fade when it is
-/// lost. When `isConfirmed` turns true they close in on the paper once and take the view's tint.
-/// With Reduce Motion on they only fade in and out.
+/// lost. When `isConfirmed` turns true they close in on the paper once and change color. With Reduce
+/// Motion on nothing is animated but the fades: the brackets appear in place, and on moving paper
+/// they go straight to its new position.
 ///
 /// The view has no strings, sounds or haptics. Lay it over the camera preview or the photo with the
 /// same frame as the image itself, without any letterbox:
 ///
 /// ```swift
-/// ReceiptPaperBrackets(corners: paper?.corners, isConfirmed: isConfirmed)
+/// ReceiptPaperBrackets(corners: paper?.corners, isConfirmed: isConfirmed, confirmedColor: .green)
 ///     .aspectRatio(frameSize, contentMode: .fit)
-///     .tint(.blue)
 /// ```
 public struct ReceiptPaperBrackets: View {
     private let corners: ReceiptQuadrilateral?
     private let isConfirmed: Bool
     private let color: Color
+    private let confirmedColor: Color
 
     /// - Parameters:
     ///   - corners: The paper in the latest frame, from `ReceiptPaperDetector`, or nil when no
     ///     paper is in view.
     ///   - isConfirmed: True once the receipt is accepted.
     ///   - color: The color until then.
-    public init(corners: ReceiptQuadrilateral?, isConfirmed: Bool = false, color: Color = .white) {
+    ///   - confirmedColor: The color from then on.
+    public init(
+        corners: ReceiptQuadrilateral?,
+        isConfirmed: Bool = false,
+        color: Color = .white,
+        confirmedColor: Color = .accentColor
+    ) {
         self.corners = corners
         self.isConfirmed = isConfirmed
         self.color = color
+        self.confirmedColor = confirmedColor
     }
 
     public var body: some View {
         ZStack {
             if let corners {
-                AttachedBrackets(corners: corners, isConfirmed: isConfirmed, color: color)
-                    .transition(.opacity)
+                AttachedBrackets(
+                    corners: corners,
+                    isConfirmed: isConfirmed,
+                    color: color,
+                    confirmedColor: confirmedColor
+                )
+                .transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -45,71 +58,119 @@ public struct ReceiptPaperBrackets: View {
     }
 }
 
-/// Brackets on one sighting of the paper. Each sighting is a new view, so it snaps on again.
+/// Brackets on one sighting of the paper, which snap on when they appear. Paper that returns before
+/// the brackets have faded out is the same sighting, so they glide back to it.
+///
+/// The position, the snap, the confirmation and the color change at different times, often while
+/// another one is still running. Each has its own animation, so none cuts another short.
 private struct AttachedBrackets: View {
     let corners: ReceiptQuadrilateral
     let isConfirmed: Bool
     let color: Color
+    let confirmedColor: Color
     @State private var isAttached = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let brackets = ReceiptBracketShape(
-            corners: corners,
-            gap: isAttached || reduceMotion ? 6 : 40,
-            confirmation: isConfirmed && !reduceMotion ? 1 : 0
-        )
+        KeyframeAnimator(initialValue: CGFloat.zero, trigger: isConfirmed) { squeeze in
+            AnimatedValue(BracketCorners(corners)) { corners in
+                AnimatedValue(isAttached || reduceMotion ? 6 : 40) { (gap: CGFloat) in
+                    strokes(
+                        ReceiptBracketShape(
+                            corners: corners.quadrilateral,
+                            gap: gap,
+                            squeeze: squeeze
+                        )
+                    )
+                }
+                .animation(.spring(duration: 0.45, bounce: 0.3), value: isAttached)
+            }
+            .animation(reduceMotion ? nil : .interactiveSpring, value: corners)
+        } keyframes: { _ in
+            KeyframeTrack {
+                CubicKeyframe(isConfirmed && !reduceMotion ? 1 : 0, duration: 0.175)
+                CubicKeyframe(0, duration: 0.175)
+            }
+        }
+        .onAppear { isAttached = true }
+    }
+
+    private func strokes(_ brackets: ReceiptBracketShape) -> some View {
         ZStack {
             // Keeps the brackets visible on a white table.
             brackets.stroke(.black.opacity(0.3), style: Self.line(width: 6.5))
             brackets.stroke(color, style: Self.line(width: 4))
-                .opacity(isConfirmed ? 0 : 1)
-            brackets.stroke(.tint, style: Self.line(width: 4))
-                .opacity(isConfirmed ? 1 : 0)
-        }
-        .animation(reduceMotion ? nil : .interactiveSpring, value: corners)
-        .animation(.easeInOut(duration: 0.35), value: isConfirmed)
-        .onAppear {
-            withAnimation(.spring(duration: 0.45, bounce: 0.3)) { isAttached = true }
+                .animation(Self.colorFade) { $0.opacity(isConfirmed ? 0 : 1) }
+            brackets.stroke(confirmedColor, style: Self.line(width: 4))
+                .animation(Self.colorFade) { $0.opacity(isConfirmed ? 1 : 0) }
         }
     }
+
+    private static let colorFade = Animation.easeInOut(duration: 0.35)
 
     private static func line(width: CGFloat) -> StrokeStyle {
         StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
     }
 }
 
-/// An open bracket at each corner of the paper, its arms along the paper's edges.
+/// Gives its content every step of one animated value.
+private struct AnimatedValue<Value: Animatable & Sendable, Content: View>: View, Animatable {
+    private nonisolated var value: Value
+    private let content: (Value) -> Content
+
+    init(_ value: Value, @ViewBuilder content: @escaping (Value) -> Content) {
+        self.value = value
+        self.content = content
+    }
+
+    nonisolated var animatableData: Value.AnimatableData {
+        get { value.animatableData }
+        set { value.animatableData = newValue }
+    }
+
+    var body: some View {
+        content(value)
+    }
+}
+
+/// The corners of the paper as a value SwiftUI can animate.
 @Animatable
-struct ReceiptBracketShape: Shape {
+private struct BracketCorners {
     private var topLeft: CGPoint
     private var topRight: CGPoint
     private var bottomRight: CGPoint
     private var bottomLeft: CGPoint
-    /// The distance from the paper to the brackets.
-    private var gap: CGFloat
-    /// Runs from 0 to 1 while the receipt is being confirmed. The brackets close in up to halfway
-    /// and are back in place at the end.
-    private var confirmation: CGFloat
 
-    init(corners: ReceiptQuadrilateral, gap: CGFloat, confirmation: CGFloat = 0) {
+    init(_ corners: ReceiptQuadrilateral) {
         topLeft = corners.topLeft
         topRight = corners.topRight
         bottomRight = corners.bottomRight
         bottomLeft = corners.bottomLeft
-        self.gap = gap
-        self.confirmation = confirmation
     }
 
-    func path(in rect: CGRect) -> Path {
-        let squeeze = sin(.pi * min(max(confirmation, 0), 1))
-        let paper = ReceiptQuadrilateral(
+    var quadrilateral: ReceiptQuadrilateral {
+        ReceiptQuadrilateral(
             topLeft: topLeft,
             topRight: topRight,
             bottomRight: bottomRight,
             bottomLeft: bottomLeft
         )
-        .points(in: rect)
+    }
+}
+
+/// An open bracket at each corner of the paper, its arms along the paper's edges.
+struct ReceiptBracketShape: Shape {
+    let corners: ReceiptQuadrilateral
+    /// How far each bracket is from its corner, away from the center of the paper.
+    let gap: CGFloat
+    /// How far the brackets have closed in on the paper, from 0 to 1.
+    var squeeze: CGFloat = 0
+
+    /// The camera image is never mirrored for right-to-left languages, so neither is its paper.
+    nonisolated var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
+
+    func path(in rect: CGRect) -> Path {
+        let paper = corners.points(in: rect)
         let center = CGPoint(
             x: paper.map(\.x).reduce(0, +) / 4,
             y: paper.map(\.y).reduce(0, +) / 4

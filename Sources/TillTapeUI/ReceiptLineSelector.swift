@@ -59,6 +59,8 @@ public struct ReceiptLineSelector<Highlight: View>: View {
                     .contentShape(Rectangle())
                     .gesture(swipe(in: rect))
                 }
+                // The photo is never mirrored, so the lines on it must not be either.
+                .environment(\.layoutDirection, .leftToRight)
             }
     }
 
