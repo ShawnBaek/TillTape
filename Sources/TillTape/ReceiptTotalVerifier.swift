@@ -44,13 +44,27 @@ public enum ReceiptTotalVerifier {
     /// Before that check, a total a thousand or ten thousand times an amount printed with two
     /// decimals becomes that amount, on a receipt that prints no thousands.
     ///
+    /// A total that OCR found still changes when it cannot be whole: one with a fraction in a
+    /// currency without decimals, which ``thousands(_:currencyCode:ocrLines:)`` explains, and one
+    /// with a single decimal, which ``amountWithLostDecimal(_:ocrLines:)`` explains.
+    ///
     /// Time is O(n) for n characters of OCR text.
     ///
     /// - Parameters:
     ///   - total: The total the model read.
+    ///   - currencyCode: The ISO 4217 code of the total, or nil when unknown.
     ///   - ocrLines: Vision OCR lines of the receipt.
-    public static func correctedTotal(_ total: Double, ocrLines: [String]) -> Double? {
+    public static func correctedTotal(
+        _ total: Double,
+        currencyCode: String? = nil,
+        ocrLines: [String]
+    ) -> Double? {
         guard total > 0, total <= largestAmount else { return nil }
+        if let amount = thousands(total, currencyCode: currencyCode, ocrLines: ocrLines)
+            ?? amountWithLostDecimal(total, ocrLines: ocrLines)
+        {
+            return amount
+        }
         let printed = amounts(in: ocrLines)
         let totalKey = key(total)
         guard !printed.isEmpty, printed[totalKey] == nil else { return nil }
@@ -96,6 +110,40 @@ public enum ReceiptTotalVerifier {
         return corrected
     }
 
+    /// The printed amount a thousand times `total`, or `nil` when there is none or `total` can be
+    /// right.
+    ///
+    /// The model takes the mark that groups thousands for a decimal mark (61,600 rupiah read as
+    /// 61.6). Only a currency without decimals shows that this is wrong.
+    private static func thousands(
+        _ total: Double,
+        currencyCode: String?,
+        ocrLines: [String]
+    ) -> Double? {
+        guard let currencyCode, !key(total).isMultiple(of: 100) else { return nil }
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .currency
+        formatter.currencyCode = currencyCode
+        guard formatter.maximumFractionDigits == 0 else { return nil }
+        return amounts(in: ocrLines, fractionDigits: 3)[key(total * 1000)]
+    }
+
+    /// The amount printed with two decimals that begins with the digits of `total`, or `nil` when
+    /// there is none, more than one, or `total` is printed with two decimals itself.
+    ///
+    /// OCR loses the last digit of an amount ("7.4." beside "7.49"). A receipt prints its amounts
+    /// with two decimals or none, so an amount with one is not whole.
+    private static func amountWithLostDecimal(_ total: Double, ocrLines: [String]) -> Double? {
+        let totalKey = key(total)
+        guard totalKey.isMultiple(of: 10), !totalKey.isMultiple(of: 100),
+            amounts(in: ocrLines, fractionDigits: 1)[totalKey] != nil
+        else { return nil }
+        let printed = amounts(in: ocrLines, fractionDigits: 2)
+        guard printed[totalKey] == nil else { return nil }
+        let candidates = (1...9).compactMap { printed[totalKey + $0] }
+        return candidates.count == 1 ? candidates.first : nil
+    }
+
     /// The printed amount to use in place of an item's price, or `nil` when `price` stands.
     ///
     /// The model misreads item prices the way it misreads totals. An item that costs no more than
@@ -104,7 +152,8 @@ public enum ReceiptTotalVerifier {
     ///
     /// - Parameters:
     ///   - price: The price the model read.
-    ///   - total: The total of the receipt, after ``correctedTotal(_:ocrLines:)``.
+    ///   - total: The total of the receipt, after
+    ///     ``correctedTotal(_:currencyCode:ocrLines:)``.
     ///   - ocrLines: Vision OCR lines of the receipt.
     static func correctedItemPrice(_ price: Double, total: Double?, ocrLines: [String]) -> Double? {
         guard let total, total > 0, price > total else { return nil }

@@ -194,7 +194,11 @@ struct ReceiptReadingEventEmitter {
         }
         if isFinished(.total), markEmitted(.total), let read = Self.amount(reading.totalPrice) {
             let totalPrice =
-                ReceiptTotalVerifier.correctedTotal(read, ocrLines: ocrLines) ?? read
+                ReceiptTotalVerifier.correctedTotal(
+                    read,
+                    currencyCode: currencyCode,
+                    ocrLines: ocrLines
+                ) ?? read
             total = totalPrice
             events.append(
                 ReceiptExtractionEvent(
