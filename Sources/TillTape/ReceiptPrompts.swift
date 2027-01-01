@@ -45,7 +45,7 @@ enum ReceiptPrompts {
     /// A few answers never end: the model starts to copy its instructions into the notes. Real
     /// answers take far fewer, at most 577 tokens in the receipt evaluation.
     static func maximumResponseTokens(rowCount: Int) -> Int {
-        400 + 50 * rowCount
+        max(1000, 400 + 50 * rowCount)
     }
 
     /// Only what the prompt points at depends on the input, so an evaluation compares inputs and

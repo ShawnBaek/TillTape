@@ -46,8 +46,16 @@ struct ReceiptRulesTests {
         }
     }
 
+    @Test("A language without subtotal labels still gets examples of them")
+    func guidanceWithoutSubtotalLabels() {
+        let guidance = ReceiptRules.shared.totalGuidance(for: ["Totalt 45,00"])
+        #expect(!guidance.contains("- English: "))
+        #expect(guidance.contains("sub-total"))
+    }
+
     @Test("An answer may be long enough for a receipt with many items")
     func responseLimit() {
+        #expect(ReceiptPrompts.maximumResponseTokens(rowCount: 0) == 1000)
         #expect(ReceiptPrompts.maximumResponseTokens(rowCount: 20) == 1400)
     }
 

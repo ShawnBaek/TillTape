@@ -72,6 +72,23 @@ struct ReceiptReadingEventEmitterTests {
         #expect(events.filter { $0.kind == .item }.map(\.itemPrice) == [2.95])
     }
 
+    @Test("An answer cut off in the notes keeps every item, and one cut off in an item drops it")
+    func cutOffAnswerKeepsWholeFields() throws {
+        let items = [item("NASI GORENG", price: 25000), item("ES TEH", price: 5000)]
+        var inNotes = ReceiptReadingEventEmitter()
+        let notes = try snapshot(["totalPrice": 30000.0, "items": items, "notes": "type object"])
+        let kinds = inNotes.events(from: notes, isFinal: false).map(\.kind)
+        #expect(kinds == [.total, .item, .item])
+        #expect(inNotes.lastEvents(from: notes).isEmpty)
+
+        var inItem = ReceiptReadingEventEmitter()
+        let partial = try snapshot(["totalPrice": 30000.0, "items": items])
+        #expect(
+            inItem.events(from: partial, isFinal: false).compactMap(\.itemName) == ["NASI GORENG"]
+        )
+        #expect(inItem.lastEvents(from: partial).isEmpty)
+    }
+
     @Test("An item is emitted once the next item starts")
     func itemsAreEmittedWhenFinished() throws {
         var emitter = ReceiptReadingEventEmitter()

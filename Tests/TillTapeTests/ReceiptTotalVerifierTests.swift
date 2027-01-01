@@ -272,11 +272,14 @@ struct ReceiptTotalVerifierTests {
     }
 
     @Test(
-        "A total printed in full stands beside an amount with the same first digits",
+        "A total stands on a receipt that prints thousands or the total in full",
         arguments: [
             (19000, ["19,00", "19 000"]),
             (19000, ["19,00", "19.000"]),
             (4900, ["4,90", "4'900.-"]),
+            (33000, ["커피 23,000", "케이크 10,000", "합계 33, 00"]),
+            (23000, ["33, 00", "23,00", "61,600"]),
+            (19000, ["Tax 19.00%", "Total 519,000"]),
         ] as [(Double, [String])]
     )
     func keepsFullTotalBesideSmallAmount(total: Double, lines: [String]) {

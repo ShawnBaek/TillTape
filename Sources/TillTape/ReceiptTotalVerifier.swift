@@ -41,6 +41,9 @@ public enum ReceiptTotalVerifier {
     /// ("1.250" dinar). So `total` also stands when its digits appear in a line once everything
     /// but digits is removed: the receipt then prints it, whatever the grouping.
     ///
+    /// Before that check, a total a thousand or ten thousand times an amount printed with two
+    /// decimals becomes that amount, on a receipt that prints no thousands.
+    ///
     /// Time is O(n) for n characters of OCR text.
     ///
     /// - Parameters:
@@ -113,7 +116,11 @@ public enum ReceiptTotalVerifier {
     ///
     /// The model sometimes drops the decimal mark and adds zeros as well (4,90 read as 4900 and
     /// 2.20 as 22000).
+    ///
+    /// A receipt that prints thousands ("61,600") is left alone. Its two-decimal amounts can be
+    /// thousands that lost a digit in OCR ("33,00" for 33,000), and then `total` is right.
     static func amountWithAddedZeros(_ total: Double, ocrLines: [String]) -> Double? {
+        guard amounts(in: ocrLines, fractionDigits: 3).isEmpty else { return nil }
         let printed = amounts(in: ocrLines, fractionDigits: 2)
         let totalKey = key(total)
         let candidates = [1000, 10_000].filter(totalKey.isMultiple(of:))

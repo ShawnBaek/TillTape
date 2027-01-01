@@ -126,7 +126,8 @@ public struct ReceiptRules: Sendable {
         }
         let used = printed.isEmpty ? languages : printed
         let totals = used.map { "- \($0.name): \($0.totalLabels.joined(separator: ", "))" }
-        let subtotals = Self.labels(used.flatMap(\.subtotalLabels)).map(\.text)
+        let usedSubtotals = Self.labels(used.flatMap(\.subtotalLabels))
+        let subtotals = (usedSubtotals.isEmpty ? subtotalLabels : usedSubtotals).map(\.text)
             .joined(separator: ", ")
         return """
             Recognize final paid total labels:

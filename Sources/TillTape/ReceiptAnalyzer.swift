@@ -5,6 +5,8 @@ import ImageIO
 
 public enum ReceiptAnalyzerError: Error {
     case unsupportedReceiptLanguage(String)
+    /// The model's answer was cut off before it had read a total. Another try can succeed.
+    case unfinishedAnswer
 }
 
 /// One step of a streamed recognition. A custom UI can draw everything from these: the first
@@ -187,9 +189,11 @@ public struct ReceiptAnalyzer: Sendable {
         catch LanguageModelError.contextSizeExceeded where draft.hasPositiveTotal {
             // The fields read before the answer grew too long are kept.
         }
-        // An answer that was cut off has no last property, and what it was writing is not whole.
-        if let lastReading, lastReading.hasReliableTotal != nil {
-            apply(emitter.events(from: lastReading, isFinal: true))
+        if let lastReading {
+            apply(emitter.lastEvents(from: lastReading))
+            guard lastReading.hasReliableTotal != nil || draft.hasPositiveTotal else {
+                throw ReceiptAnalyzerError.unfinishedAnswer
+            }
         }
         apply(Self.corrections(to: draft, textLines: textLines))
         let ocrItems = ReceiptOCRLineItemExtractor.extractItems(from: textLines)

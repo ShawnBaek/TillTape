@@ -256,6 +256,16 @@ struct ReceiptReadingEventEmitter {
         return events
     }
 
+    /// The events left when the answer has ended.
+    ///
+    /// An answer that was cut off has no last property. What it was writing is not whole, so
+    /// nothing more is emitted.
+    mutating func lastEvents(
+        from reading: ReceiptReading.PartiallyGenerated
+    ) -> [ReceiptExtractionEvent] {
+        reading.hasReliableTotal == nil ? [] : events(from: reading, isFinal: true)
+    }
+
     /// The price of an item after the check against the OCR lines and the total.
     private func itemPrice(_ read: Double?) -> Double? {
         guard let read else { return nil }
