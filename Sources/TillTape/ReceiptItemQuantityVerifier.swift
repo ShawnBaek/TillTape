@@ -114,13 +114,13 @@ public enum ReceiptItemQuantityVerifier {
         }
     }
 
-    /// Whether the rows print nothing that a quantity above one could have been read from.
+    /// Whether the rows prove that a quantity above one was read from something else.
     ///
-    /// The model read tax rates, sizes, codes and numbers of other lines as quantities. Any sign
-    /// of a count keeps the quantity: the number beside the name ("2 x", "02", "2.000", "２個"),
-    /// at the start or end of the name ("Latte (2)", "김밥 2개"), on a row beside the item, or as
-    /// many rows with the name. Nothing is known when no row has the name. A quantity above 999
-    /// is always a code or a part of the price.
+    /// The model read tax rates, sizes, codes, prices and numbers of other lines as quantities.
+    /// The quantity is dropped only when its digits are on the item's rows as nothing but those,
+    /// or not at all. Any other print of it keeps it, in whatever form the receipt writes counts.
+    /// Nothing is known when no row has the name, and as many rows with the name are a count too.
+    /// A quantity above 999 is always a code or a part of the price.
     ///
     /// - Parameters:
     ///   - quantity: The quantity the model read.
@@ -138,18 +138,17 @@ public enum ReceiptItemQuantityVerifier {
             return false
         }
         return !nameRows.contains { index in
-            let rest = rows[index].replacingOccurrences(of: name, with: " ")
-            return prints(quantity, in: rest, besides: price)
-                || rowsBeside(index, in: rows)
-                    .contains { besideIndex in
-                        guard let counted = CountedPrice(rows[besideIndex]) else {
-                            return prints(quantity, in: rows[besideIndex], besides: price)
-                        }
-                        let owner = owner(ofRowAt: besideIndex, in: rows)
-                        return counted.quantity == quantity && (owner ?? index) == index
-                            && (counted.unitKeys + counted.lineKeys)
-                                .contains(ReceiptTotalVerifier.key(price ?? 0))
-                    }
+            let beside = rowsBeside(index, in: rows)
+                .filter { besideIndex in
+                    guard let counted = CountedPrice(rows[besideIndex]) else { return true }
+                    return counted.belongs(
+                        toItemAt: index,
+                        price: price,
+                        owner: owner(ofRowAt: besideIndex, in: rows)
+                    )
+                }
+            let nameRow = rows[index].replacingOccurrences(of: name, with: " ")
+            return prints(quantity, in: [nameRow] + beside.map { rows[$0] }, besides: price)
         }
     }
 
@@ -163,17 +162,21 @@ public enum ReceiptItemQuantityVerifier {
         return beside.filter(rows.indices.contains)
     }
 
-    /// Whether the name has the quantity among its first two words or ends with it, with or
-    /// without a counter: "A 2 Double Mint", "Latte (2)", "라면x2", "Samosa 2pcs".
+    /// Whether the name has the quantity as its first or second word or at its end, with or
+    /// without a counter: "x2 Coke", "A 2 Double Mint", "Latte (2)", "라면x2", "Samosa 2pcs".
     private static func isCount(_ quantity: Int, in name: String) -> Bool {
-        let isFirst = name.split(whereSeparator: \.isWhitespace).prefix(2)
-            .contains { word in
-                word.wholeMatch(of: /(\d+)[xX×]?/).flatMap { Int($0.1) } == quantity
-            }
+        let start =
+            /\s*\(?[xX×]?\s?(\d+)(?:[xX×]|[\p{Han}\p{Hangul}]{1,2}|pcs?|ea|stk)?\)?(?:\s.*)?/
+            .ignoresCase()
+        let secondWord = /\s*\S+\s+(\d+)[xX×]?(?:\s.*)?/
         let end =
-            /(?:^|[^\d.,A-Za-z]|[xX×])(\d+)\s?(?:[\p{Han}\p{Hangul}]{1,2}|pcs?|ea|[xX×])?\)?\s*$/
-        let last = name.firstMatch(of: end).flatMap { Int($0.1) }
-        return isFirst || last == quantity
+            /(?:^|[^\d.,A-Za-z]|[xX×])(\d+)\s?(?:[\p{Han}\p{Hangul}]{1,2}|pcs?|ea|stk|[xX×])?\)?\s*$/
+            .ignoresCase()
+        let counts = [
+            name.wholeMatch(of: start)?.1, name.wholeMatch(of: secondWord)?.1,
+            name.firstMatch(of: end)?.1,
+        ]
+        return counts.contains { $0.flatMap { Int($0) } == quantity }
     }
 
     /// The quantity on a row of its own beside the item, such as "3 x 1.09" under
@@ -215,10 +218,12 @@ public enum ReceiptItemQuantityVerifier {
         }
     }
 
-    /// The name and the count that Chinese receipts print behind it ("烤肉 /1份"), or `nil`.
+    /// The name and the count that Chinese receipts print behind it ("烤肉 /1份"), or `nil`, also
+    /// for a part of a portion ("0.5份", "1/2份").
     static func portionCount(in name: String) -> (name: String, quantity: Int)? {
         guard let match = name.wholeMatch(of: /(.*\p{L}.*?)\s*\/?\s*(\d{1,3})\s?份\s*/),
-            let quantity = Int(match.2), quantity > 0
+            let quantity = Int(match.2), quantity > 0,
+            !name.contains(/\d\s?[.,\/]\s?\d+\s?份\s*$/)
         else { return nil }
         return (String(match.1), quantity)
     }
@@ -249,6 +254,14 @@ public enum ReceiptItemQuantityVerifier {
             self.quantity = quantity
             unitKeys = keys
         }
+
+        /// Whether the row can count the item beside it: the unit price is the item's price, or
+        /// the amount is and no other row prints that amount.
+        func belongs(toItemAt index: Int, price: Double?, owner: Int?) -> Bool {
+            guard let price else { return (owner ?? index) == index }
+            let key = ReceiptTotalVerifier.key(price)
+            return unitKeys.contains(key) || lineKeys.contains(key) && (owner ?? index) == index
+        }
     }
 
     /// The one row beside a ``CountedPrice`` row that has a name and prints its quantity times its
@@ -263,21 +276,24 @@ public enum ReceiptItemQuantityVerifier {
         return owners.count == 1 ? owners.first : nil
     }
 
-    /// Whether the text prints the quantity as a number that is not a rate, a size, a part of a
-    /// word or the price itself.
+    /// Whether the rows of an item print the quantity as anything but a rate ("10%"), a size
+    /// ("500ml"), a code ("T2"), a part of a longer number, or the price.
     ///
-    /// Zeros around it do not count ("02", "2.000"). A price of the same value is printed once
-    /// more than the quantity: "3 Brezel 3,00".
-    private static func prints(_ quantity: Int, in text: String, besides price: Double?) -> Bool {
-        let withoutSizes = text.replacing(
-            /\d+(?:[.,]\d+)?\s?(?:g|gr|kg|ml|cl|oz|lb|cm|mm)\b/.ignoresCase(),
-            with: " "
-        )
-        let number =
-            /(?:^|[^\d.,A-Za-z]|(?:^|[^A-Za-z])[xX])0*(\d{1,3})(?:[.,]0{1,3})?(?![\d%]|[.,]\d|\s%|[A-WYZa-wyz])/
-        let plain = withoutSizes.applyingTransform(.fullwidthToHalfwidth, reverse: false)
-        let count = (plain ?? withoutSizes).matches(of: number).count { Int($0.1) == quantity }
-        return count > (price == Double(quantity) ? 1 : 0)
+    /// Zeros around it do not count ("02", "2.000"). When the price has the same value, "2.00" is
+    /// the price, and a plain "2" is the price only when nothing else prints it.
+    private static func prints(_ quantity: Int, in rows: [String], besides price: Double?) -> Bool {
+        let size =
+            /\d+(?:[.,]\d+)?(?:\s?(?:g|gr|kg|ml|cl|oz|lb|cm|mm)|[lu])\b(?!&)/.ignoresCase()
+        let code = /\b[A-WYZa-wyz]\d+/
+        let number = /(?:^|[^\d.,])0*(\d{1,3})([.,]0{1,3})?(?!\d|[.,]\d|\s?%)/
+        let prints = rows.flatMap { row in
+            (row.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? row)
+                .replacing(size, with: " ").replacing(code, with: " ").matches(of: number)
+                .filter { Int($0.1) == quantity }
+        }
+        guard price == Double(quantity) else { return !prints.isEmpty }
+        let prices = prints.count { $0.2?.count == 3 }
+        return prints.count - prices > (prices == 0 ? 1 : 0)
     }
 
     /// One number printed on a row.

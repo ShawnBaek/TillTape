@@ -189,6 +189,9 @@ struct ReceiptItemQuantityVerifierTests {
         ("TORRO XOCOL", 3.10, 300, "TORRO XOCOL N 300 G.. 3,10"),
         ("COLA 500ml", 126, 126, "COLA 500ml *126"),
         ("BEANS", 2, 896_634, "BEANS 896634 2.00"),
+        ("BEANS", 2, 2, "BEANS 2.00"),
+        ("BUTTER", 2.5, 2, "BUTTER T2 2.50"),
+        ("WATER", 1.2, 2, "WATER 2L 1.20"),
     ]
 
     @Test(
@@ -211,6 +214,17 @@ struct ReceiptItemQuantityVerifierTests {
         ("BREAD", 4, 2, ["BREAD", "2 PCS 4.00"]),
         ("NOT PRINTED", 4, 2, ["BREAD 4.00"]),
         ("Brezel", 3, 3, ["3 Brezel 3,00", "1 Kaffee 2,50"]),
+        ("ROTI", 2, 2, ["2 ROTI RM2.00"]),
+        ("DONUT", 2, 2, ["2 DONUT 2.00A"]),
+        ("Bread Roll", 2, 2, ["2 Bread Roll", "2.00"]),
+        ("BREAD", 4, 2, ["BREAD 2pcs 4.00"]),
+        ("BREAD", 4, 2, ["BREAD", "2PCS 4.00"]),
+        ("Brot", 6, 2, ["Brot 2Stk 6,00"]),
+        ("Coke", 6, 2, ["Coke Qty2 6.00"]),
+        ("x2 Coke", 6, 2, ["x2 Coke 6.00"]),
+        ("2pcs Bread", 4, 2, ["2pcs Bread 4.00"]),
+        ("(2) Coke", 6, 2, ["(2) Coke 6.00"]),
+        ("COFFEE", 1.5, 2, ["COFFEE", "2 x 1.50", "TOTAL 3.00"]),
         ("ACQUA NAT", 3, 2, ["ACQUA NAT 2,000 x 1,50 3,00"]),
         ("AQUA", 6000, 2, ["AQUA 2.000 3.000 6.000"]),
         ("COKE", 3, 2, ["02 COKE 3.00"]),
@@ -285,5 +299,7 @@ struct ReceiptItemQuantityVerifierTests {
         #expect(items.map(\.name) == ["烤肉自助", "宫保鸡丁", "酸菜鱼片"])
         #expect(items.map(\.quantity) == [1, 2, 2])
         #expect(ReceiptItemQuantityVerifier.portionCount(in: "1份") == nil)
+        #expect(ReceiptItemQuantityVerifier.portionCount(in: "北京烤鸭 0.5份") == nil)
+        #expect(ReceiptItemQuantityVerifier.portionCount(in: "北京烤鸭 1/2份") == nil)
     }
 }
