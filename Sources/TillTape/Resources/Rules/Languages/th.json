@@ -1,6 +1,7 @@
 {
   "language": "th",
   "name": "Thai",
+  "currency": "THB",
   "totalLabels": [
     "รวมทั้งสิ้น",
     "ยอดสุทธิ",

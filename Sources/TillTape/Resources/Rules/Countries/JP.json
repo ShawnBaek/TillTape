@@ -6,6 +6,10 @@
   "languages": [
     "ja"
   ],
+  "addressClues": [
+    "東京都|北海道|京都府|大阪府|\\p{Han}{2,3}県",
+    "〒\\s*\\d{3}"
+  ],
   "taxLabels": [
     "消費税"
   ],

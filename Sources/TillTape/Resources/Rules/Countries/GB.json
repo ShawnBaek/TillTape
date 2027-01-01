@@ -6,6 +6,9 @@
   "languages": [
     "en"
   ],
+  "addressClues": [
+    "\\b(?:[A-PR-UWYZ][A-HK-Y]?\\d[A-Z\\d]?)\\s+\\d[ABD-HJLNP-UW-Z]{2}\\b"
+  ],
   "taxLabels": [
     "VAT"
   ],

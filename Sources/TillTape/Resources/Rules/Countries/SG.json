@@ -6,6 +6,12 @@
   "languages": [
     "en"
   ],
+  "addressClues": [
+    "[\\p{L}\\d,.] S\\d{6}\\b",
+    "(?im),\\s*Singapore\\s*$",
+    "(?i)\\bSingapore\\s*\\(?\\d{6}\\b",
+    "\\bS\\s?\\(\\d{6}\\)"
+  ],
   "taxLabels": [
     "GST"
   ],

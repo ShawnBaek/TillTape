@@ -39,34 +39,22 @@ struct ReceiptReadingEventEmitterTests {
         #expect(emitter.events(from: reading, isFinal: false).isEmpty)
     }
 
-    @Test(
-        "A symbol shared by several currencies keeps the expense's currency",
-        arguments: [
-            ("USD", ["TOTAL $8.90"], "SGD", "SGD"),
-            ("USD", ["TOTAL $8.90"], "sgd", "SGD"),
-            ("USD", ["TOTAL $8.90"], "USD", "USD"),
-            ("USD", ["TOTAL $8.90"], "KRW", "USD"),
-            ("USD", ["TOTAL $8.90"], nil, "USD"),
-            ("USD", ["TOTAL US$8.90"], "SGD", "USD"),
-            ("USD", ["TOTAL $8.90", "USD"], "SGD", "USD"),
-            ("SEK", ["ATT BETALA 125 kr"], "NOK", "NOK"),
-            ("MYR", ["TOTAL RM 12.50"], "SGD", "MYR"),
-            ("USD", ["TOTAL 8.90"], "SGD", nil),
-        ] as [(String, [String], String?, String?)]
-    )
-    func sharedSymbolKeepsExpenseCurrency(
-        read: String,
-        lines: [String],
-        expense: String?,
-        emitted: String?
-    ) throws {
+    @Test("The total carries the resolved currency, and an item only one of its own it prints")
+    func currencyIsResolved() throws {
+        let lines = ["서울 강남구 테헤란로 1", "커피 4,500", "합계 4,500"]
         var emitter = ReceiptReadingEventEmitter(
-            printedLines: lines,
-            preferredCurrencyCode: expense
+            currencyResolver: ReceiptCurrencyResolver(lines: lines, fallbackCurrencyCode: "SGD")
         )
-        let reading = try snapshot(["totalPrice": 8.9, "currencyCode": read])
+        let coffee = GeneratedContent(
+            properties: ["name": "커피", "price": 4500.0, "currencyCode": "USD"]
+        )
+        let reading = try snapshot([
+            "totalPrice": 4500.0, "currencyCode": "USD", "items": [coffee],
+        ])
         let events = emitter.events(from: reading, isFinal: true)
-        #expect(events.first { $0.kind == .total }?.currencyCode == emitted)
+        #expect(events.first { $0.kind == .location }?.countryCode == "KOR")
+        #expect(events.first { $0.kind == .total }?.currencyCode == "KRW")
+        #expect(events.first { $0.kind == .item }?.currencyCode == "KRW")
     }
 
     @Test("An item is emitted once the next item starts")

@@ -1,6 +1,7 @@
 {
   "language": "ja",
   "name": "Japanese",
+  "currency": "JPY",
   "totalLabels": [
     "合計",
     "総額",

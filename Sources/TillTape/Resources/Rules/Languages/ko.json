@@ -1,6 +1,7 @@
 {
   "language": "ko",
   "name": "Korean",
+  "currency": "KRW",
   "totalLabels": [
     "합계",
     "총액",

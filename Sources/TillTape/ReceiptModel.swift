@@ -7,6 +7,8 @@ public struct ReceiptModel: Codable, Equatable, Sendable {
     public let latitude: Double?
     public let longitude: Double?
     public let countryCode: String?
+    /// ISO 4217. When the receipt prints no clear currency, this is the one of its address, its
+    /// language or the fallback given to ``ReceiptAnalyzer``, in this order.
     public let currencyCode: String?
     public let category: String?
     public let totalPrice: Double

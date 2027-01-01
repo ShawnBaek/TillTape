@@ -6,6 +6,9 @@
   "languages": [
     "vi"
   ],
+  "addressClues": [
+    "(?i)\\bHà Nội\\b|\\bTP\\.?\\s*HCM\\b|Hồ Chí Minh|Đà Nẵng"
+  ],
   "taxLabels": [
     "VAT"
   ]

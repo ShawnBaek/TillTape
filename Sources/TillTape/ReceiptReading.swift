@@ -38,7 +38,7 @@ struct ReceiptReading {
     var currencyCode: String
 
     /// Generated with the total, so the app knows the country when the total arrives and can
-    /// show the country's currency at once when the receipt prints none.
+    /// the currency can follow the country when the receipt prints none.
     @Guide(
         description:
             "ISO 3166-1 alpha-3 country code of the merchant, from the address, phone number or language the receipt prints. Empty when unknown."
@@ -146,56 +146,17 @@ struct ReceiptReadingEventEmitter {
     /// Whether line breaks in the notes become spaces. The streaming path shows notes on one
     /// line; the summary notes keep their lines.
     let keepsNotesOnOneLine: Bool
-    /// The receipt's OCR lines. A currency the model read that they do not print is left out of
-    /// the events (see ``ReceiptCurrencyVerifier``); `nil` keeps every currency.
-    let printedLines: [String]?
-    /// The currency the expense is in before the scan, which decides between the currencies
-    /// that share a printed symbol. `nil` keeps the currency the model read.
-    let preferredCurrencyCode: String?
+    /// Decides the currency, or nil when there are no OCR lines and the model's currency stands.
+    private let currencyResolver: ReceiptCurrencyResolver?
 
     private var emittedStages = Set<Stage>()
-    /// The currency each code checked so far stands for (`nil` inside when the receipt does not
-    /// print it), so a code is checked once and not on every snapshot.
-    private var printedCurrencyCodes = [String: String?]()
+    /// The currency of the total, known once the total and the country are finished.
+    private var currencyCode: String?
     private var emittedItemCount = 0
 
-    init(
-        keepsNotesOnOneLine: Bool = true,
-        printedLines: [String]? = nil,
-        preferredCurrencyCode: String? = nil
-    ) {
+    init(keepsNotesOnOneLine: Bool = true, currencyResolver: ReceiptCurrencyResolver? = nil) {
         self.keepsNotesOnOneLine = keepsNotesOnOneLine
-        self.printedLines = printedLines
-        self.preferredCurrencyCode = preferredCurrencyCode?.uppercased()
-    }
-
-    /// The currency the receipt states, or `nil` when it does not print the one the model read.
-    /// With no OCR lines the model's currency stands.
-    ///
-    /// When the receipt prints only a symbol that several currencies share, the model's choice
-    /// among them is a guess. The expense's own currency is used instead when the receipt
-    /// prints that one too: a traveller's expense is normally in the currency of the place.
-    private mutating func printedCurrencyCode(_ currencyCode: String?) -> String? {
-        guard let currencyCode, let printedLines else { return currencyCode }
-        if let known = printedCurrencyCodes[currencyCode] { return known }
-        let printed: String?
-        switch ReceiptCurrencyVerifier.evidence(for: currencyCode, ocrLines: printedLines) {
-        case .notPrinted:
-            printed = nil
-        case .unambiguous:
-            printed = currencyCode
-        case .sharedSymbol:
-            if let preferredCurrencyCode, preferredCurrencyCode != currencyCode.uppercased(),
-                ReceiptCurrencyVerifier.isPrinted(preferredCurrencyCode, ocrLines: printedLines)
-            {
-                printed = preferredCurrencyCode
-            }
-            else {
-                printed = currencyCode
-            }
-        }
-        printedCurrencyCodes[currencyCode] = printed
-        return printed
+        self.currencyResolver = currencyResolver
     }
 
     /// The events that became final with this snapshot.
@@ -215,11 +176,15 @@ struct ReceiptReadingEventEmitter {
         }
 
         var events = [ReceiptExtractionEvent]()
-        let currencyCode = printedCurrencyCode(Self.text(reading.currencyCode))
-        if isFinished(.total), markEmitted(.location),
-            let countryCode = Self.text(reading.countryCode)
-        {
-            events.append(ReceiptExtractionEvent(kind: .location, countryCode: countryCode))
+        if isFinished(.total), markEmitted(.location) {
+            let read = Self.text(reading.currencyCode)
+            let countryCode = Self.text(reading.countryCode) ?? currencyResolver?.addressCountryCode
+            currencyCode =
+                currencyResolver.map { $0.currencyCode(read: read, countryCode: countryCode) }
+                ?? read
+            if let countryCode {
+                events.append(ReceiptExtractionEvent(kind: .location, countryCode: countryCode))
+            }
         }
         if isFinished(.total), markEmitted(.total), let totalPrice = Self.amount(reading.totalPrice)
         {
@@ -258,7 +223,7 @@ struct ReceiptReadingEventEmitter {
             events.append(
                 ReceiptExtractionEvent(
                     kind: .item,
-                    currencyCode: printedCurrencyCode(Self.text(item.currencyCode)) ?? currencyCode,
+                    currencyCode: itemCurrencyCode(Self.text(item.currencyCode)),
                     itemName: item.name,
                     itemPrice: Self.amount(item.price),
                     itemQuantity: item.quantity.flatMap { $0 > 0 ? $0 : nil }
@@ -284,6 +249,13 @@ struct ReceiptReadingEventEmitter {
             )
         }
         return events
+    }
+
+    /// The currency the model read for an item when the receipt clearly prints it, and otherwise the
+    /// currency of the total.
+    private func itemCurrencyCode(_ read: String?) -> String? {
+        guard let read, let currencyResolver else { return read ?? currencyCode }
+        return currencyResolver.clearlyPrints(read) ? read : currencyCode
     }
 
     /// Generated text, or `nil` when the model wrote an empty string for "not on the receipt".

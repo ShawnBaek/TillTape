@@ -1,6 +1,7 @@
 {
   "language": "vi",
   "name": "Vietnamese",
+  "currency": "VND",
   "totalLabels": [
     "tổng cộng",
     "thành tiền",

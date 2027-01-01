@@ -1,6 +1,7 @@
 {
   "language": "da",
   "name": "Danish",
+  "currency": "DKK",
   "totalLabels": [
     "total",
     "i alt",
