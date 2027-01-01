@@ -6,6 +6,12 @@
   "languages": [
     "en"
   ],
+  "addressClues": [
+    "(?i)\\bSingapore\\s*\\(?\\d{6}\\b",
+    "\\bS ?\\(\\d{6}\\)",
+    "(?i)(?:\\bBlk\\b|#[B\\d]?\\d+-\\d+|\\b(?:Road|Rd|Street|St|Avenue|Ave|Drive|Dr|Lane|Crescent|Place)\\b)[^\\n]{0,40} S\\d{6}\\b",
+    "(?im),\\s*Singapore\\s*$"
+  ],
   "taxLabels": [
     "GST"
   ],

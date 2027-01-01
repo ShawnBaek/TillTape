@@ -3,16 +3,15 @@ import Foundation
 /// Checks the currency the model read against what the receipt prints.
 ///
 /// In the evaluation the model states a currency on receipts that print none, and about a third
-/// of those are wrong (a dollar code on an Indonesian receipt). A wrong currency converts the
-/// amount, while a missing one lets the app fall back to the receipt's country and then to the
-/// trip's currency, which comes from the traveller's location. So a currency stands only when
-/// the receipt prints its code or one of its symbols.
+/// of those are wrong (a dollar code on an Indonesian receipt). So the model's currency stands
+/// only when the receipt prints its code or one of its symbols.
 ///
 /// A symbol several currencies share ("$", "kr", "Rs") states a currency without saying which.
 /// The model then picks one of them, and on a Singapore receipt printed with "$" it picked the
-/// US dollar. So ``evidence(for:ocrLines:)`` tells such a symbol apart, and
-/// ``ReceiptReadingEventEmitter`` keeps the expense's own currency when the receipt prints that
-/// one just as well.
+/// US dollar. So ``evidence(for:ocrLines:)`` tells such a symbol apart.
+///
+/// ``ReceiptAnalyzer`` decides both cases by the receipt's address, the country the model
+/// read, the language and the fallback currency, in this order.
 public enum ReceiptCurrencyVerifier {
     /// How a receipt prints a currency.
     public enum Evidence: Sendable {

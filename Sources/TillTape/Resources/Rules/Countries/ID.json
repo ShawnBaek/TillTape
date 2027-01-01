@@ -7,6 +7,10 @@
     "id",
     "en"
   ],
+  "addressClues": [
+    "\\bJl\\.? +\\p{L}",
+    "\\b(?:Jakarta|Bandung|Surabaya|Yogyakarta|Denpasar|Semarang|Medan)\\s+(?:Pusat|Selatan|Barat|Timur|Utara|\\d{5})\\b"
+  ],
   "taxLabels": [
     "pajak",
     "ppn",

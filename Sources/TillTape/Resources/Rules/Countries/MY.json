@@ -7,6 +7,11 @@
     "ms",
     "en"
   ],
+  "addressClues": [
+    "(?m)\\b\\d{5}\\s+KL\\b",
+    "(?i)\\b\\d{5}[\\s,]+[^\\d\\n]{0,30}?\\b(?:Kuala Lumpur|Johor|Kedah|Kelantan|Melaka|Malacca|Negeri Sembilan|Pahang|Perak|Perlis|Penang|Pulau Pinang|Sabah|Sarawak|Selangor|Terengganu|Putrajaya)\\b",
+    "(?i)\\bSdn\\.?\\s*Bhd\\b"
+  ],
   "taxLabels": [
     "gst",
     "sst"

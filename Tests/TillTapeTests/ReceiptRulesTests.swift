@@ -15,12 +15,18 @@ struct ReceiptRulesTests {
         #expect(languages.count == rules.languages.count)
         for language in rules.languages {
             #expect(!language.totalLabels.isEmpty, "\(language.language)")
+            #expect(language.currency.map(Locale.commonISOCurrencyCodes.contains) ?? true)
         }
         #expect(Set(rules.countries.map(\.country)).count == rules.countries.count)
         for country in rules.countries {
             #expect(Locale.Region.isoRegions.contains(Locale.Region(country.country)))
             #expect(Locale.commonISOCurrencyCodes.contains(country.currency))
             #expect(languages.isSuperset(of: country.languages), "\(country.country)")
+            for clue in country.addressClues ?? [] {
+                #expect(throws: Never.self, "\(country.country)") {
+                    try NSRegularExpression(pattern: clue)
+                }
+            }
         }
     }
 
