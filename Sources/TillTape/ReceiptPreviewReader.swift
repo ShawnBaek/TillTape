@@ -5,7 +5,8 @@ import Vision
 /// Reads live camera frames for ``ReceiptFrameStability``.
 ///
 /// Keep one for a camera session: it reuses its language setup, reads one frame at a time and
-/// shrinks each frame first. Read the photo itself with ``ReceiptOCRReader``.
+/// shrinks each frame first. ``ReceiptPaperDetector`` finds the paper in the same frames. Read the
+/// photo itself with ``ReceiptOCRReader``.
 public actor ReceiptPreviewReader {
     private let queue = DispatchSerialQueue(label: "TillTape.Preview", qos: .userInitiated)
     private let request: VNRecognizeTextRequest

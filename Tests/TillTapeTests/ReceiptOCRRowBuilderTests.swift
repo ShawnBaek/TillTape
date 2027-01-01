@@ -45,7 +45,7 @@ struct ReceiptOCRRowBuilderTests {
         let rise = slope * width / 2
         let left = center.x - width / 2
         let right = center.x + width / 2
-        let corners = ReceiptTextCorners(
+        let corners = ReceiptQuadrilateral(
             topLeft: CGPoint(x: left, y: center.y - rise + 0.017),
             topRight: CGPoint(x: right, y: center.y + rise + 0.017),
             bottomRight: CGPoint(x: right, y: center.y + rise - 0.017),
