@@ -165,12 +165,14 @@ How this is counted:
 
 - The currency is read without a location. A dash means no receipt of the country has that label.
 - A merchant or address must match in every letter and digit; case, spaces and punctuation do not
-  count.
+  count. Of a date, only the day is compared.
 - Items count only when every labelled item has the right price, line or unit, and the right
-  quantity. Its name may be longer or shorter than the label, and extra items are not counted.
+  quantity. Its name may be longer or shorter than the label, a missing quantity is one, and extra
+  items are not counted. Three labelled items have no price to compare.
 - The rules for items and addresses were applied to saved model answers. The model was not run
   again after they changed.
-- Known wrong receipts are in [issue 20](https://github.com/ShawnBaek/TillTape/issues/20).
+- Some known wrong receipts and their causes are in
+  [issue 20](https://github.com/ShawnBaek/TillTape/issues/20).
 
 Reading alone (`--ocr`), on 155 public receipts with a Mac16,8 and macOS 27.2.1:
 
@@ -195,14 +197,15 @@ One wrong character anywhere in an address counts as wrong. How far to trust the
 
 - Most countries have about ten receipts, so one receipt moves a number by ten points. Thailand and
   Vietnam have too few to say anything.
-- Labels were added after looking at these same photos, and none of the photos is a holdout sample.
-  Expect less from new receipts.
+- Labels were added after looking at these same photos. Only 20 of them, all from Indonesia, are
+  holdout samples. Expect less from new receipts.
 - The Korean addresses come from only a few shops.
 
 Speed and size:
 
 - Speed of reading alone: 0.15 s per photo at the median, and 0.28 s or less for nine out of ten.
-- Speed of a finished receipt: about 9 s, most of it in the on-device model.
+- Speed of a finished receipt: 9.4 s at the median, and 16 s or less for nine out of ten. Its total
+  is there after 4.8 s at the median.
 - Size: about 410 KB added to an app, measured with `Scripts/measure-size.sh`.
 
 ## Contributing
