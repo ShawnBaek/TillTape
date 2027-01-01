@@ -8,7 +8,8 @@ public struct ReceiptModel: Codable, Equatable, Sendable {
     public let longitude: Double?
     public let countryCode: String?
     /// ISO 4217. When the receipt prints no clear currency, this follows its address, the country
-    /// the model read, its language or the fallback given to ``ReceiptAnalyzer``, in this order.
+    /// the model read or its language, in this order. The currency the app expects only settles a
+    /// symbol that several currencies share. Nil when the receipt says nothing about its currency.
     public let currencyCode: String?
     public let category: String?
     public let totalPrice: Double

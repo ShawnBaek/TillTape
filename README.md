@@ -25,8 +25,8 @@ for try await update in ReceiptAnalyzer().streamReceipt(from: cgImage) {
 }
 ```
 
-`streamReceipt` also takes the photo's orientation, lines the user highlighted, a fallback currency,
-and whether the model reads text, the photo or both.
+`streamReceipt` also takes the photo's orientation, lines the user highlighted, the currency
+you expect, and whether the model reads text, the photo or both.
 
 ## Currency
 
@@ -36,9 +36,11 @@ Many receipts print no currency, or only a `$` that several share. The strongest
 2. the country of the printed address or tax number
 3. the country the model read from the rest of the text
 4. the language, when its receipts are practically always in one currency, such as Korean
-5. `fallbackCurrencyCode`, such as the currency of where the device is
+5. `expectedCurrencyCode`, such as the currency of where the photo was taken, when a shared symbol
+   fits it
 
-The location comes last because receipts are often scanned after the trip.
+The expected currency comes last because receipts are often scanned after the trip. When a receipt
+says nothing about its currency, the result has none, and your app decides.
 
 ## Live camera
 

@@ -10,7 +10,7 @@ struct ReceiptCurrencyResolverTests {
         let lines: [String]
         var read: String?
         var country: String?
-        var fallback: String?
+        var appExpects: String?
         let expected: String?
     }
 
@@ -27,16 +27,16 @@ struct ReceiptCurrencyResolverTests {
                 expected: "HKD"
             ),
             Hints(
-                testDescription: "A clear print of a currency without rules beats the fallback",
+                testDescription: "A clear print of a currency without rules beats the expected one",
                 lines: ["TOTAL HK$88.00"],
                 country: "HKG",
-                fallback: "SGD",
+                appExpects: "SGD",
                 expected: "HKD"
             ),
             Hints(
-                testDescription: "A clear print that only the fallback names stands",
+                testDescription: "A clear print that only the app expects stands",
                 lines: ["TOTAL HK$88.00"],
-                fallback: "HKD",
+                appExpects: "HKD",
                 expected: "HKD"
             ),
             Hints(
@@ -49,13 +49,13 @@ struct ReceiptCurrencyResolverTests {
             Hints(
                 testDescription: "A clear dollar also stands for the bare signs beside it",
                 lines: ["Coffee $8.90", "TOTAL US$8.90"],
-                fallback: "SGD",
+                appExpects: "SGD",
                 expected: "USD"
             ),
             Hints(
                 testDescription: "A clear print stands when the model left the currency empty",
                 lines: ["SUMME 12,50 €"],
-                fallback: "KRW",
+                appExpects: "KRW",
                 expected: "EUR"
             ),
             Hints(
@@ -70,21 +70,21 @@ struct ReceiptCurrencyResolverTests {
                 expected: "KRW"
             ),
             Hints(
-                testDescription: "A fallback the printed symbol rules out is dropped",
+                testDescription: "An expected currency the printed symbol rules out is dropped",
                 lines: ["TOTAL $8.90"],
-                fallback: "KRW",
+                appExpects: "KRW",
                 expected: nil
             ),
             Hints(
                 testDescription: "The address stands beside a symbol it does not use",
                 lines: ["서울 강남구 테헤란로 1", "$ 4,500"],
-                fallback: "JPY",
+                appExpects: "JPY",
                 expected: "KRW"
             ),
             Hints(
-                testDescription: "A blank fallback is no hint",
+                testDescription: "A blank expected currency is no hint",
                 lines: english,
-                fallback: " ",
+                appExpects: " ",
                 expected: nil
             ),
             Hints(
@@ -92,16 +92,16 @@ struct ReceiptCurrencyResolverTests {
                 lines: ["서울 강남구 테헤란로 1", "합계 US$8.90"],
                 read: "USD",
                 country: "KOR",
-                fallback: "KRW",
+                appExpects: "KRW",
                 expected: "USD"
             ),
             Hints(
                 testDescription:
-                    "The address beats the model's country, the language and the fallback",
+                    "The address beats the model's country, the language and the expected currency",
                 lines: english + ["313 Orchard Road", "Singapore 238895"],
                 read: "USD",
                 country: "USA",
-                fallback: "KRW",
+                appExpects: "KRW",
                 expected: "SGD"
             ),
             Hints(
@@ -109,13 +109,13 @@ struct ReceiptCurrencyResolverTests {
                 lines: ["Singapore 238895", "TOTAL $8.90"],
                 read: "USD",
                 country: "USA",
-                fallback: "USD",
+                appExpects: "USD",
                 expected: "SGD"
             ),
             Hints(
                 testDescription: "An address split over two lines is found",
                 lines: english + ["313 Orchard Road Singapore", "238895"],
-                fallback: "KRW",
+                appExpects: "KRW",
                 expected: "SGD"
             ),
             Hints(
@@ -123,19 +123,25 @@ struct ReceiptCurrencyResolverTests {
                 lines: ["TOTAL $88.00"],
                 read: "USD",
                 country: "HKG",
-                fallback: "KRW",
+                appExpects: "KRW",
                 expected: "HKD"
             ),
             Hints(
-                testDescription: "The language beats the fallback",
+                testDescription: "The language beats the expected currency",
                 lines: korean,
-                fallback: "SGD",
+                appExpects: "SGD",
                 expected: "KRW"
             ),
             Hints(
-                testDescription: "English tells no currency, so the fallback decides",
+                testDescription: "English tells no currency, and the expected one is no proof",
                 lines: english,
-                fallback: "sgd",
+                appExpects: "SGD",
+                expected: nil
+            ),
+            Hints(
+                testDescription: "The expected currency settles a shared symbol",
+                lines: ["TOTAL $8.90"],
+                appExpects: "sgd",
                 expected: "SGD"
             ),
             Hints(
@@ -143,7 +149,7 @@ struct ReceiptCurrencyResolverTests {
                 lines: ["TOTAL $8.90"],
                 read: "USD",
                 country: "KOR",
-                fallback: "SGD",
+                appExpects: "SGD",
                 expected: "SGD"
             ),
             Hints(
@@ -151,15 +157,15 @@ struct ReceiptCurrencyResolverTests {
                     "A shared symbol without a matching hint keeps the model's currency",
                 lines: ["TOTAL $8.90"],
                 read: "USD",
-                fallback: "KRW",
+                appExpects: "KRW",
                 expected: "USD"
             ),
             Hints(
                 testDescription: "An unknown country is no hint",
                 lines: english,
                 country: "???",
-                fallback: "SGD",
-                expected: "SGD"
+                appExpects: "SGD",
+                expected: nil
             ),
             Hints(
                 testDescription: "A currency the model guessed is dropped when nothing supports it",
@@ -172,7 +178,7 @@ struct ReceiptCurrencyResolverTests {
     func strongestHintDecides(hints: Hints) {
         let resolver = ReceiptCurrencyResolver(
             lines: hints.lines,
-            fallbackCurrencyCode: hints.fallback
+            expectedCurrencyCode: hints.appExpects
         )
         #expect(
             resolver.currencyCode(read: hints.read, countryCode: hints.country) == hints.expected
@@ -182,8 +188,8 @@ struct ReceiptCurrencyResolverTests {
     @Test("A weakly recognized language is no hint")
     func weakLanguage() {
         let lines = ["Dine In", "1. 24. Stir Fried Beef", "Banh Mi", "Cashier: Stall 02", "17.80"]
-        let resolver = ReceiptCurrencyResolver(lines: lines, fallbackCurrencyCode: "SGD")
-        #expect(resolver.currencyCode(read: nil, countryCode: nil) == "SGD")
+        let resolver = ReceiptCurrencyResolver(lines: lines, expectedCurrencyCode: "SGD")
+        #expect(resolver.currencyCode(read: nil, countryCode: nil) == nil)
     }
 
     @Test(

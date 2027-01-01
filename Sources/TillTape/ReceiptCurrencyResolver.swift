@@ -9,10 +9,12 @@ import Foundation
 /// 1. The printed address, as the country's rules recognize it.
 /// 2. The country the model read.
 /// 3. The language, when receipts in it are practically always in one currency.
-/// 4. The fallback the app gave, such as the currency of where the device is. It comes last
-///    because a receipt is often scanned after the trip.
+/// 4. The currency the app expects, but only when the receipt prints a shared symbol that fits it.
+///    It comes last because a receipt is often scanned after the trip.
 ///
-/// A hint that fits a printed shared symbol goes before one that does not.
+/// A hint that fits a printed shared symbol goes before one that does not. A receipt that says
+/// nothing about its currency has none, so the app can look further, such as at where the photo
+/// was taken.
 struct ReceiptCurrencyResolver {
     /// The ISO 3166-1 alpha-3 code of the one country whose rules recognize the printed address.
     let addressCountryCode: String?
@@ -21,14 +23,14 @@ struct ReceiptCurrencyResolver {
     private let printed: [String: ReceiptCurrencyVerifier.Evidence]
     private let addressCurrencyCode: String?
     private let languageCurrencyCode: String?
-    private let fallbackCurrencyCode: String?
+    private let expectedCurrencyCode: String?
 
     /// - Parameters:
     ///   - lines: The OCR lines of the receipt.
-    ///   - fallbackCurrencyCode: The ISO 4217 code for a receipt that says nothing about its own.
-    init(lines: [String], fallbackCurrencyCode: String?, rules: ReceiptRules = .shared) {
+    ///   - expectedCurrencyCode: The ISO 4217 code that settles a symbol several currencies share.
+    init(lines: [String], expectedCurrencyCode: String?, rules: ReceiptRules = .shared) {
         self.lines = lines
-        self.fallbackCurrencyCode = fallbackCurrencyCode.flatMap(Self.normalized)
+        self.expectedCurrencyCode = expectedCurrencyCode.flatMap(Self.normalized)
         printed = Dictionary(
             uniqueKeysWithValues: Set(rules.countries.map(\.currency))
                 .map {
@@ -62,7 +64,7 @@ struct ReceiptCurrencyResolver {
             languageCurrencyCode,
         ]
         .compactMap(\.self)
-        let hints = ownHints + [fallbackCurrencyCode].compactMap(\.self)
+        let hints = ownHints + [expectedCurrencyCode].compactMap(\.self)
 
         if let clear = hints.first(where: clearlyPrints) { return clear }
         if let clear = onlyClearCurrencyCode(besides: hints + [read].compactMap(\.self)) {
@@ -72,9 +74,7 @@ struct ReceiptCurrencyResolver {
             return fitting
         }
         if let read, evidence(for: read) == .sharedSymbol { return read }
-        // The fallback knows nothing about the receipt, so a symbol it never uses rules it out.
-        let printsSharedSymbol = printed.values.contains(.sharedSymbol)
-        return printsSharedSymbol ? ownHints.first : hints.first
+        return ownHints.first
     }
 
     /// The one currency the receipt clearly prints although nothing names it, or nil when a
