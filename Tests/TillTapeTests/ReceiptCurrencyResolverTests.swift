@@ -20,6 +20,39 @@ struct ReceiptCurrencyResolverTests {
     @Test(
         arguments: [
             Hints(
+                testDescription: "A clear print of a currency without rules stands for the country",
+                lines: ["TOTAL HK$88.00"],
+                read: "USD",
+                country: "HKG",
+                expected: "HKD"
+            ),
+            Hints(
+                testDescription: "A clear print of a currency without rules beats the fallback",
+                lines: ["TOTAL HK$88.00"],
+                country: "HKG",
+                fallback: "SGD",
+                expected: "HKD"
+            ),
+            Hints(
+                testDescription: "A clear print that only the fallback names stands",
+                lines: ["TOTAL HK$88.00"],
+                fallback: "HKD",
+                expected: "HKD"
+            ),
+            Hints(
+                testDescription: "A room number is not the currency",
+                lines: ["New York, NY 10001", "RM 204", "TOTAL $45.00"],
+                read: "USD",
+                country: "USA",
+                expected: "USD"
+            ),
+            Hints(
+                testDescription: "A clear dollar also stands for the bare signs beside it",
+                lines: ["Coffee $8.90", "TOTAL US$8.90"],
+                fallback: "SGD",
+                expected: "USD"
+            ),
+            Hints(
                 testDescription: "A clear print stands when the model left the currency empty",
                 lines: ["SUMME 12,50 €"],
                 fallback: "KRW",
@@ -165,6 +198,7 @@ struct ReceiptCurrencyResolverTests {
             ["Receipt No. S123456"],
             ["Invoice S310105"],
             ["SKU B12 2EA"],
+            ["MacBook Air M2 8GB"],
             ["T5 2XL 19.90"],
             ["Table A1", "2EA Coke"],
             ["Medan Selera Kampung Baru"],

@@ -64,10 +64,9 @@ struct ReceiptCurrencyResolver {
         .compactMap(\.self)
         let hints = ownHints + [fallbackCurrencyCode].compactMap(\.self)
 
-        let clear = Set(printed.filter { $0.value == .unambiguous }.keys)
-        if !clear.isEmpty {
-            return hints.first(where: clear.contains) ?? (clear.count == 1 ? clear.first : nil)
-                ?? read
+        if let clear = hints.first(where: clearlyPrints) { return clear }
+        if let clear = onlyClearCurrencyCode(besides: hints + [read].compactMap(\.self)) {
+            return clear
         }
         if let fitting = hints.first(where: { evidence(for: $0) == .sharedSymbol }) {
             return fitting
@@ -76,6 +75,24 @@ struct ReceiptCurrencyResolver {
         // The fallback knows nothing about the receipt, so a symbol it never uses rules it out.
         let printsSharedSymbol = printed.values.contains(.sharedSymbol)
         return printsSharedSymbol ? ownHints.first : hints.first
+    }
+
+    /// The one currency the receipt clearly prints although nothing names it, or nil when a
+    /// candidate explains the receipt better.
+    ///
+    /// Letters such as "RM" can also stand for a room. So when the other lines print a shared
+    /// symbol that fits a candidate but not this currency, such as "$", the candidate is better.
+    private func onlyClearCurrencyCode(besides candidates: [String]) -> String? {
+        let clear = printed.filter { $0.value == .unambiguous }.keys
+        guard clear.count == 1, let currencyCode = clear.first else { return nil }
+        let otherLines = lines.filter {
+            ReceiptCurrencyVerifier.evidence(for: currencyCode, ocrLines: [$0]) != .unambiguous
+        }
+        func fitsOtherLines(_ code: String) -> Bool {
+            ReceiptCurrencyVerifier.evidence(for: code, ocrLines: otherLines) == .sharedSymbol
+        }
+        return fitsOtherLines(currencyCode) || !candidates.contains(where: fitsOtherLines)
+            ? currencyCode : nil
     }
 
     /// Whether the receipt prints the currency in a way no other currency is printed.

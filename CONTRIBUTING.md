@@ -129,8 +129,8 @@ TillTape has its own small tool, `tilltape-eval`, and does not use that framewor
 
    - `alpha3`: the ISO 3166-1 three-letter code.
    - `addressClues` (optional): regular expressions for text that only an address in this country
-     has, such as a province before a city. They decide the currency when the receipt prints none,
-     so a miss is better than a wrong match: a city name alone is also a dish or a shop. Upper and
+     has, such as a province before a city. They set the receipt's country, and its currency when
+     that is not clearly printed, so a miss is better than a wrong match: a city name alone is also a dish or a shop. Upper and
      lower case matter, and the lines are searched as one text with line breaks. Add an address
      and a few similar texts that are not addresses to `ReceiptCurrencyResolverTests.swift`.
    - `addressPatterns` (optional): regular expressions that split an address into the parts of
