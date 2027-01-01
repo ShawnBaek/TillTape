@@ -2,8 +2,13 @@ import Foundation
 import NaturalLanguage
 
 public enum ReceiptLanguageDetector {
+    /// The language most of the text is in, or nil when it is not clear.
+    ///
+    /// - Parameter minimumConfidence: How likely the language has to be, from 0 to 1. A receipt is
+    ///   short and full of names, so its most likely language can still be a weak guess.
     public static func dominantLanguageIdentifier(
-        from textLines: [String]
+        from textLines: [String],
+        minimumConfidence: Double = 0
     ) -> String? {
         let text =
             textLines
@@ -15,7 +20,10 @@ public enum ReceiptLanguageDetector {
         recognizer.processString(text)
         guard
             let language = recognizer.dominantLanguage,
-            language != .undetermined
+            language != .undetermined,
+            minimumConfidence <= 0
+                || (recognizer.languageHypotheses(withMaximum: 1)[language] ?? 0)
+                    >= minimumConfidence
         else {
             return nil
         }

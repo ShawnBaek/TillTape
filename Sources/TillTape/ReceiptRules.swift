@@ -12,6 +12,9 @@ public struct ReceiptLanguageRules: Codable, Equatable, Sendable {
     public let subtotalLabels: [String]
     /// Other common receipt words. Only used to judge whether OCR read the photo the right way up.
     public let orientationHints: [String]?
+    /// ISO 4217 code, only for a language whose receipts are practically always in one currency.
+    /// Nil for English, Spanish, German and others that countries with different currencies share.
+    public let currency: String?
 }
 
 /// Facts about receipts from one country. Loaded from `Resources/Rules/Countries`.
@@ -25,6 +28,9 @@ public struct ReceiptCountryRules: Codable, Equatable, Sendable {
     public let currency: String
     public let languages: [String]
     public let taxLabels: [String]
+    /// Regular expressions for text that only an address in this country has, such as a province
+    /// before a city. Upper and lower case matter.
+    public let addressClues: [String]?
     /// A regular expression for each ``ReceiptAddress/Kind`` whose first group is the value.
     /// Upper and lower case do not matter. A kind without a pattern is not split off.
     public let addressPatterns: [String: String]?
@@ -95,6 +101,17 @@ public struct ReceiptRules: Sendable {
     package func printsTotalLabel(_ line: String) -> Bool {
         totalLabels.contains { $0.matches(line) }
             && !subtotalLabels.contains { $0.matches(line) }
+    }
+
+    /// The countries whose ``ReceiptCountryRules/addressClues`` the lines show.
+    ///
+    /// The lines are searched as one text, because a narrow receipt splits an address over several.
+    func countries(ofAddressIn lines: [String]) -> [ReceiptCountryRules] {
+        let text = lines.joined(separator: "\n")
+        return countries.filter { country in
+            (country.addressClues ?? [])
+                .contains { text.range(of: $0, options: .regularExpression) != nil }
+        }
     }
 
     /// Tells the model which labels mean "final total" in each language.

@@ -1,6 +1,7 @@
 {
   "language": "nb",
   "name": "Norwegian",
+  "currency": "NOK",
   "totalLabels": [
     "totalt",
     "å betale"

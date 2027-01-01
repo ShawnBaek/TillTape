@@ -1,0 +1,228 @@
+import Testing
+
+@testable import TillTape
+
+@Suite("Receipt currency resolver")
+struct ReceiptCurrencyResolverTests {
+    /// A receipt and every hint about its currency.
+    struct Hints: CustomTestStringConvertible, Sendable {
+        let testDescription: String
+        let lines: [String]
+        var read: String?
+        var country: String?
+        var fallback: String?
+        let expected: String?
+    }
+
+    static let korean = ["영수증", "아메리카노 4,500", "부가세 409", "합계 4,500"]
+    static let english = ["RECEIPT", "Flat white 5.50", "Thank you for coming", "TOTAL 5.50"]
+
+    @Test(
+        arguments: [
+            Hints(
+                testDescription: "A clear print of a currency without rules stands for the country",
+                lines: ["TOTAL HK$88.00"],
+                read: "USD",
+                country: "HKG",
+                expected: "HKD"
+            ),
+            Hints(
+                testDescription: "A clear print of a currency without rules beats the fallback",
+                lines: ["TOTAL HK$88.00"],
+                country: "HKG",
+                fallback: "SGD",
+                expected: "HKD"
+            ),
+            Hints(
+                testDescription: "A clear print that only the fallback names stands",
+                lines: ["TOTAL HK$88.00"],
+                fallback: "HKD",
+                expected: "HKD"
+            ),
+            Hints(
+                testDescription: "A room number is not the currency",
+                lines: ["New York, NY 10001", "RM 204", "TOTAL $45.00"],
+                read: "USD",
+                country: "USA",
+                expected: "USD"
+            ),
+            Hints(
+                testDescription: "A clear dollar also stands for the bare signs beside it",
+                lines: ["Coffee $8.90", "TOTAL US$8.90"],
+                fallback: "SGD",
+                expected: "USD"
+            ),
+            Hints(
+                testDescription: "A clear print stands when the model left the currency empty",
+                lines: ["SUMME 12,50 €"],
+                fallback: "KRW",
+                expected: "EUR"
+            ),
+            Hints(
+                testDescription: "A clear print stands when the model misread it",
+                lines: ["서울 강남구 테헤란로 1", "합계 US$8.90"],
+                read: "KRW",
+                expected: "USD"
+            ),
+            Hints(
+                testDescription: "Of two clear prints the one a hint names stands",
+                lines: ["서울 강남구 테헤란로 1", "합계 ₩12,000", "US$8.90"],
+                expected: "KRW"
+            ),
+            Hints(
+                testDescription: "A fallback the printed symbol rules out is dropped",
+                lines: ["TOTAL $8.90"],
+                fallback: "KRW",
+                expected: nil
+            ),
+            Hints(
+                testDescription: "The address stands beside a symbol it does not use",
+                lines: ["서울 강남구 테헤란로 1", "$ 4,500"],
+                fallback: "JPY",
+                expected: "KRW"
+            ),
+            Hints(
+                testDescription: "A blank fallback is no hint",
+                lines: english,
+                fallback: " ",
+                expected: nil
+            ),
+            Hints(
+                testDescription: "A clear print beats every other hint",
+                lines: ["서울 강남구 테헤란로 1", "합계 US$8.90"],
+                read: "USD",
+                country: "KOR",
+                fallback: "KRW",
+                expected: "USD"
+            ),
+            Hints(
+                testDescription:
+                    "The address beats the model's country, the language and the fallback",
+                lines: english + ["313 Orchard Road", "Singapore 238895"],
+                read: "USD",
+                country: "USA",
+                fallback: "KRW",
+                expected: "SGD"
+            ),
+            Hints(
+                testDescription: "The address decides a shared dollar sign",
+                lines: ["Singapore 238895", "TOTAL $8.90"],
+                read: "USD",
+                country: "USA",
+                fallback: "USD",
+                expected: "SGD"
+            ),
+            Hints(
+                testDescription: "An address split over two lines is found",
+                lines: english + ["313 Orchard Road Singapore", "238895"],
+                fallback: "KRW",
+                expected: "SGD"
+            ),
+            Hints(
+                testDescription: "The model's country covers an address without rules",
+                lines: ["TOTAL $88.00"],
+                read: "USD",
+                country: "HKG",
+                fallback: "KRW",
+                expected: "HKD"
+            ),
+            Hints(
+                testDescription: "The language beats the fallback",
+                lines: korean,
+                fallback: "SGD",
+                expected: "KRW"
+            ),
+            Hints(
+                testDescription: "English tells no currency, so the fallback decides",
+                lines: english,
+                fallback: "sgd",
+                expected: "SGD"
+            ),
+            Hints(
+                testDescription: "A hint the shared symbol cannot stand for is skipped",
+                lines: ["TOTAL $8.90"],
+                read: "USD",
+                country: "KOR",
+                fallback: "SGD",
+                expected: "SGD"
+            ),
+            Hints(
+                testDescription:
+                    "A shared symbol without a matching hint keeps the model's currency",
+                lines: ["TOTAL $8.90"],
+                read: "USD",
+                fallback: "KRW",
+                expected: "USD"
+            ),
+            Hints(
+                testDescription: "An unknown country is no hint",
+                lines: english,
+                country: "???",
+                fallback: "SGD",
+                expected: "SGD"
+            ),
+            Hints(
+                testDescription: "A currency the model guessed is dropped when nothing supports it",
+                lines: english,
+                read: "USD",
+                expected: nil
+            ),
+        ]
+    )
+    func strongestHintDecides(hints: Hints) {
+        let resolver = ReceiptCurrencyResolver(
+            lines: hints.lines,
+            fallbackCurrencyCode: hints.fallback
+        )
+        #expect(
+            resolver.currencyCode(read: hints.read, countryCode: hints.country) == hints.expected
+        )
+    }
+
+    @Test("A weakly recognized language is no hint")
+    func weakLanguage() {
+        let lines = ["Dine In", "1. 24. Stir Fried Beef", "Banh Mi", "Cashier: Stall 02", "17.80"]
+        let resolver = ReceiptCurrencyResolver(lines: lines, fallbackCurrencyCode: "SGD")
+        #expect(resolver.currencyCode(read: nil, countryCode: nil) == "SGD")
+    }
+
+    @Test(
+        "Invoice numbers and amounts are not addresses",
+        arguments: [
+            ["Nº factura simplificada: S310105/0939060"],
+            ["SUBTOTALE", "IN. 20911"],
+            ["TOTAL", "OR 12345"],
+            ["Order ID 12345"],
+            ["CHECK IN 12345"],
+            ["München, DE 80336"],
+            ["Receipt No. S123456"],
+            ["Invoice S310105"],
+            ["SKU B12 2EA"],
+            ["MacBook Air M2 8GB"],
+            ["T5 2XL 19.90"],
+            ["Table A1", "2EA Coke"],
+            ["Medan Selera Kampung Baru"],
+            ["北海道牛乳 28"],
+            ["Bún chả Hà Nội 12.50"],
+        ]
+    )
+    func noAddress(lines: [String]) {
+        #expect(ReceiptRules.shared.countries(ofAddressIn: lines).isEmpty)
+    }
+
+    @Test(
+        "An address is recognized as its own country's only",
+        arguments: [
+            ("서울 강남구 테헤란로 1", "KR"), ("충북 흥덕구 복대동 107-1", "KR"),
+            ("東京都渋谷区神南1-2-3", "JP"), ("广东省深圳市南山区", "CN"),
+            ("Blk 768 Woodlands Ave 6 S730768", "SG"), ("51200 Kuala Lumpur", "MY"),
+            ("Jl. Sudirman No. 1", "ID"), ("อ.เมือง จ.เชียงใหม่", "TH"),
+            ("Quận 1, TP. HCM", "VN"), ("New York, NY 10001", "US"),
+            ("10 Downing Street, London SW1A 2AA", "GB"),
+        ]
+    )
+    func addressCountry(address: String, country: String) {
+        let countries = ReceiptRules.shared.countries(ofAddressIn: [address])
+        #expect(countries.map(\.country) == [country])
+    }
+}

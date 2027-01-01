@@ -1,6 +1,7 @@
 {
   "language": "tr",
   "name": "Turkish",
+  "currency": "TRY",
   "totalLabels": [
     "toplam",
     "genel toplam",
