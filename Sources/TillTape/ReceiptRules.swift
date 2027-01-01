@@ -114,12 +114,22 @@ public struct ReceiptRules: Sendable {
         }
     }
 
-    /// Tells the model which labels mean "final total" in each language.
-    var totalGuidance: String {
-        let totals = languages.map { "- \($0.name): \($0.totalLabels.joined(separator: ", "))" }
-        let subtotals = subtotalLabels.map(\.text).joined(separator: ", ")
+    /// Tells the model which labels mean "final total", in the languages whose total or subtotal
+    /// labels the receipt prints, or in every language when it prints none.
+    ///
+    /// The labels of all languages are about 300 tokens the model has to read before it can
+    /// answer, and a receipt uses one or two of them.
+    func totalGuidance(for rows: [String]) -> String {
+        let printed = languages.filter { language in
+            Self.labels(language.totalLabels + language.subtotalLabels)
+                .contains { label in rows.contains(where: label.matches) }
+        }
+        let used = printed.isEmpty ? languages : printed
+        let totals = used.map { "- \($0.name): \($0.totalLabels.joined(separator: ", "))" }
+        let subtotals = Self.labels(used.flatMap(\.subtotalLabels)).map(\.text)
+            .joined(separator: ", ")
         return """
-            Recognize final paid total labels in every supported receipt language:
+            Recognize final paid total labels:
             \(totals.joined(separator: "\n"))
             Treat subtotal labels as intermediate amounts, not the final paid total, including \(subtotals).
             """

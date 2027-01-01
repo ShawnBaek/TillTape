@@ -6,7 +6,8 @@ enum ReceiptPrompts {
     static func session(
         localeInstruction: String,
         input: ReceiptModelInput,
-        notesFormat: ReceiptNotesFormat
+        notesFormat: ReceiptNotesFormat,
+        rows: [String]
     ) -> LanguageModelSession {
         LanguageModelSession(
             tools: [],
@@ -17,7 +18,7 @@ enum ReceiptPrompts {
                 Read receipt data from the \(input.sourceDescription).
                 """
 
-                ReceiptRules.shared.totalGuidance
+                ReceiptRules.shared.totalGuidance(for: rows)
 
                 """
                 Rules:
@@ -37,6 +38,14 @@ enum ReceiptPrompts {
                 """
             }
         )
+    }
+
+    /// The most tokens an answer to a receipt of this many rows may take.
+    ///
+    /// A few answers never end: the model starts to copy its instructions into the notes. Real
+    /// answers take far fewer, at most 577 tokens in the receipt evaluation.
+    static func maximumResponseTokens(rowCount: Int) -> Int {
+        400 + 50 * rowCount
     }
 
     /// Only what the prompt points at depends on the input, so an evaluation compares inputs and

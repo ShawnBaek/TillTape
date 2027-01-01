@@ -258,4 +258,47 @@ struct ReceiptTotalVerifierTests {
         )
         #expect(result.recognizedRows == ["Total (SGD) 2.20", "Qty 2. 20"])
     }
+
+    @Test(
+        "A total that lost its decimal mark and gained zeros becomes the printed amount",
+        arguments: [
+            (4900, ["TOTAL TTC:", "4,64", "4,90 EUR", "0,26", "4,90"], 4.9),
+            (19000, ["19,00", "19,00 2", "18,01", "19,00 EUR"], 19),
+            (22000, ["2.80", "0.60-", "2.20", "0.18"], 2.2),
+        ] as [(Double, [String], Double)]
+    )
+    func removesAddedZeros(total: Double, lines: [String], printed: Double) {
+        #expect(ReceiptTotalVerifier.correctedTotal(total, ocrLines: lines) == printed)
+    }
+
+    @Test(
+        "A total printed in full stands beside an amount with the same first digits",
+        arguments: [
+            (19000, ["19,00", "19 000"]),
+            (19000, ["19,00", "19.000"]),
+            (4900, ["4,90", "4'900.-"]),
+        ] as [(Double, [String])]
+    )
+    func keepsFullTotalBesideSmallAmount(total: Double, lines: [String]) {
+        #expect(ReceiptTotalVerifier.correctedTotal(total, ocrLines: lines) == nil)
+    }
+
+    @Test("A total stands when two printed amounts could be the one it was misread from")
+    func keepsTotalWithTwoOrigins() {
+        #expect(ReceiptTotalVerifier.correctedTotal(19000, ocrLines: ["19,00", "1,90"]) == nil)
+    }
+
+    @Test("Only an item that costs more than the whole receipt is checked")
+    func correctsImpossibleItemPrice() {
+        let lines = ["2,95", "1,95", "4,90 EUR"]
+        #expect(
+            ReceiptTotalVerifier.correctedItemPrice(295, total: 4.9, ocrLines: lines) == 2.95
+        )
+        let thousands = ["33, 00", "23,00", "61,600"]
+        #expect(
+            ReceiptTotalVerifier.correctedItemPrice(33000, total: 61600, ocrLines: thousands)
+                == nil
+        )
+        #expect(ReceiptTotalVerifier.correctedItemPrice(295, total: nil, ocrLines: lines) == nil)
+    }
 }

@@ -8,7 +8,7 @@ import Foundation
 ///
 /// On receipts printed with decimals the model sometimes drops the decimal mark instead (127.20
 /// read as 12720). A whole total that OCR did not find, a hundred times an amount printed with
-/// two decimals, is that misread.
+/// two decimals, is that misread. It can add zeros too (4,90 read as 4900).
 ///
 /// On faint print OCR loses the decimal mark itself and reads the total as two numbers ("42 65"
 /// for 42.65), and the model joins them. So a number, one space and two digits is read as that
@@ -81,6 +81,7 @@ public enum ReceiptTotalVerifier {
                     ? nil : withDecimalMark ?? Double(candidateKey) / 100
             }
         }
+        if let amount = amountWithAddedZeros(total, ocrLines: ocrLines) { return amount }
         guard !prints(significantDigits, in: ocrLines) else { return nil }
 
         let candidates = printed.filter { candidateKey, _ in
@@ -90,6 +91,42 @@ public enum ReceiptTotalVerifier {
             return nil
         }
         return corrected
+    }
+
+    /// The printed amount to use in place of an item's price, or `nil` when `price` stands.
+    ///
+    /// The model misreads item prices the way it misreads totals. An item that costs no more than
+    /// the whole receipt is plausible and stands, because OCR loses digits too ("33, 00" for
+    /// 33,000).
+    ///
+    /// - Parameters:
+    ///   - price: The price the model read.
+    ///   - total: The total of the receipt, after ``correctedTotal(_:ocrLines:)``.
+    ///   - ocrLines: Vision OCR lines of the receipt.
+    static func correctedItemPrice(_ price: Double, total: Double?, ocrLines: [String]) -> Double? {
+        guard let total, total > 0, price > total else { return nil }
+        return correctedTotal(price, ocrLines: ocrLines).flatMap { $0 <= total ? $0 : nil }
+    }
+
+    /// The amount printed with two decimals that `total` is a thousand or ten thousand times of,
+    /// or `nil` when there is none, more than one, or `total` is printed as a number of its own.
+    ///
+    /// The model sometimes drops the decimal mark and adds zeros as well (4,90 read as 4900 and
+    /// 2.20 as 22000).
+    static func amountWithAddedZeros(_ total: Double, ocrLines: [String]) -> Double? {
+        let printed = amounts(in: ocrLines, fractionDigits: 2)
+        let totalKey = key(total)
+        let candidates = [1000, 10_000].filter(totalKey.isMultiple(of:))
+            .compactMap { printed[totalKey / $0] }
+        guard candidates.count == 1, let candidate = candidates.first else { return nil }
+        let otherText = ocrLines.map { line in
+            line.replacing(/\d+(?:[.,]\d+)*/) { match in
+                let token = String(match.output)
+                return fractionDigits(of: token) == 2
+                    && amount(token).map(key) == key(candidate) ? " " : token
+            }
+        }
+        return printsNumber(significantDigits(of: total), in: otherText) ? nil : candidate
     }
 
     /// How many different amounts a receipt must print with two decimals before a number, a

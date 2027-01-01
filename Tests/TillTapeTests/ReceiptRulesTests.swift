@@ -30,12 +30,25 @@ struct ReceiptRulesTests {
         }
     }
 
-    @Test("The model is told every language's total labels")
-    func guidance() {
-        let guidance = ReceiptRules.shared.totalGuidance
+    @Test("The model is told the total labels of the languages the receipt prints")
+    func guidanceForPrintedLanguages() {
+        let guidance = ReceiptRules.shared.totalGuidance(for: ["아메리카노 4,500", "합 계 4,500"])
         #expect(guidance.contains("- Korean: 합계, 총액, 결제금액, 승인금액, 최종금액"))
-        #expect(guidance.contains("- Thai: "))
         #expect(guidance.contains("소계"))
+        #expect(!guidance.contains("- Thai: "))
+    }
+
+    @Test("A receipt without a known label gets the labels of every language")
+    func guidanceWithoutPrintedLabel() {
+        let guidance = ReceiptRules.shared.totalGuidance(for: ["COFFEE 4.50"])
+        for language in ReceiptRules.shared.languages {
+            #expect(guidance.contains("- \(language.name): "))
+        }
+    }
+
+    @Test("An answer may be long enough for a receipt with many items")
+    func responseLimit() {
+        #expect(ReceiptPrompts.maximumResponseTokens(rowCount: 20) == 1400)
     }
 
     @Test(

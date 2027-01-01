@@ -96,7 +96,7 @@ struct ReceiptCurrencyResolver {
     }
 
     /// Whether the receipt prints the currency in a way no other currency is printed.
-    func clearlyPrints(_ currencyCode: String) -> Bool {
+    private func clearlyPrints(_ currencyCode: String) -> Bool {
         evidence(for: currencyCode) == .unambiguous
     }
 

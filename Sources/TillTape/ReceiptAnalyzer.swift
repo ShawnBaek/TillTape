@@ -137,7 +137,8 @@ public struct ReceiptAnalyzer: Sendable {
         let session = ReceiptPrompts.session(
             localeInstruction: localeInstruction,
             input: input,
-            notesFormat: notesFormat
+            notesFormat: notesFormat,
+            rows: rows
         )
         let promptText = ReceiptPrompts.prompt(for: input, ocrLines: rows)
         let prompt =
@@ -165,19 +166,29 @@ public struct ReceiptAnalyzer: Sendable {
             currencyResolver: ReceiptCurrencyResolver(
                 lines: textLines,
                 fallbackCurrencyCode: fallbackCurrencyCode
-            )
+            ),
+            ocrLines: textLines
         )
         var lastReading: ReceiptReading.PartiallyGenerated?
         let stream = session.streamResponse(
             to: prompt,
             generating: ReceiptReading.self,
-            options: GenerationOptions(temperature: 0.1)
+            options: GenerationOptions(
+                temperature: 0.1,
+                maximumResponseTokens: ReceiptPrompts.maximumResponseTokens(rowCount: rows.count)
+            )
         )
-        for try await snapshot in stream {
-            lastReading = snapshot.content
-            apply(emitter.events(from: snapshot.content, isFinal: false))
+        do {
+            for try await snapshot in stream {
+                lastReading = snapshot.content
+                apply(emitter.events(from: snapshot.content, isFinal: false))
+            }
         }
-        if let lastReading {
+        catch LanguageModelError.contextSizeExceeded where draft.hasPositiveTotal {
+            // The fields read before the answer grew too long are kept.
+        }
+        // An answer that was cut off has no last property, and what it was writing is not whole.
+        if let lastReading, lastReading.hasReliableTotal != nil {
             apply(emitter.events(from: lastReading, isFinal: true))
         }
         apply(Self.corrections(to: draft, textLines: textLines))
