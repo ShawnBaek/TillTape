@@ -9,6 +9,11 @@ import Foundation
 /// each frame, and often gives up its total in one frame out of four. The analysis that
 /// follows reads the captured frame again and checks the total itself.
 ///
+/// Other rows can name the total too, such as a card slip's promise to pay the total shown. The
+/// total is the last of those rows that prints a number, whatever the others say. A row without
+/// one below it may also be a final total too faint to read, so the scanner then waits 1.2 seconds
+/// to give that row the chance to read.
+///
 /// The dwell time avoids completing while the camera is still moving across a receipt. A
 /// frame that can't be judged, such as a blurred one, is skipped and doesn't discard the
 /// frames before it.
@@ -18,6 +23,10 @@ public struct ReceiptFrameStability: Sendable {
     private var firstTime: TimeInterval?
     /// The digits of the total the frames agree on.
     private var totalDigits: String?
+    /// The digits of the amounts above that total, such as the total before rounding.
+    private var earlierDigits: Set<String> = []
+    /// Whether a frame showed a row below the total that names the total too, but not its amount.
+    private var mayMissFinalTotal = false
 
     public init() {}
 
@@ -43,13 +52,20 @@ public struct ReceiptFrameStability: Sendable {
             reset()
         }
         guard let frame = Frame(lines: lines, time: time) else { return false }
-        if let previous, !previous.isSteady(with: frame) {
-            reset()
+        if frame.cutsOffFinalAmount {
+            if let totalDigits, frame.amounts.contains(totalDigits) { reset() }
+            return false
         }
-        if let digits = frame.totalDigits {
+        if let previous, frame.hasMoved(since: previous) { reset() }
+        if let digits = frame.amounts.last, !earlierDigits.contains(digits) {
             if let totalDigits, totalDigits != digits { reset() }
             totalDigits = digits
             totalFrameTime = time
+            earlierDigits.formUnion(frame.amounts.filter { $0 != digits })
+            if frame.unreadRowCount > 0 { mayMissFinalTotal = true }
+        }
+        else if frame.amounts.isEmpty, frame.unreadRowCount > 1 {
+            mayMissFinalTotal = true
         }
         frameCount += 1
         firstTime = firstTime ?? time
@@ -62,7 +78,8 @@ public struct ReceiptFrameStability: Sendable {
 
     private var isStable: Bool {
         guard let previous, let firstTime, totalDigits != nil else { return false }
-        return frameCount >= 2 && previous.time - firstTime >= 0.55
+        let dwellTime = mayMissFinalTotal ? 1.2 : 0.55
+        return frameCount >= 2 && previous.time - firstTime >= dwellTime
     }
 
     private mutating func reset() {
@@ -70,21 +87,25 @@ public struct ReceiptFrameStability: Sendable {
         frameCount = 0
         firstTime = nil
         totalDigits = nil
+        earlierDigits = []
+        mayMissFinalTotal = false
         totalFrameTime = nil
     }
 
     private struct Frame: Sendable {
-        /// The digits of the amount that ends the total row, or `nil` when the row has none.
-        let totalDigits: String?
-        let centerX: Double
-        let centerY: Double
+        /// The digits of the amounts on the rows that name the total, from top to bottom.
+        let amounts: [String]
+        /// How many rows name the total but show no amount after the last row that does.
+        let unreadRowCount: Int
+        /// Whether the last amount runs past the frame, so none above it is the final total.
+        let cutsOffFinalAmount: Bool
+        /// The center of each text that the frame shows only once.
+        private let textCenters: [String: CGPoint]
         let time: TimeInterval
 
-        /// Reads the total row of a frame, or fails when the frame shows none it can judge.
+        /// Reads the rows that name the total, or fails when the frame shows none it can judge.
         ///
-        /// Only the total row has to be whole: a long receipt always runs past the frame. The
-        /// label marks the row's place, because the row's own center would jump whenever the
-        /// amount joins or leaves it.
+        /// Only the total row has to be whole: a long receipt always runs past the frame.
         init?(lines: [ReceiptOCRTextLine], time: TimeInterval) {
             let score = ReceiptOCRQualityScorer.score(lines)
             guard score.lineCount >= 4, score.averageConfidence >= 0.55 else { return nil }
@@ -94,30 +115,56 @@ public struct ReceiptFrameStability: Sendable {
                     ReceiptSelectableLine(id: index, line: line)
                 }
             guard pieces.count == lines.count else { return nil }
-            let rows = ReceiptSelectableLine.rows(from: pieces)
-            guard let totalRow = rows.last(where: { Self.isFinalTotalRow($0.text) }) else {
-                return nil
+            var amounts: [String] = []
+            var unreadRowCount = 0
+            var cutsOffFinalAmount = false
+            var showsWholeRow = false
+            for row in ReceiptSelectableLine.rows(from: pieces) where Self.namesTotal(row.text) {
+                let isClipped = row.textLineIDs.compactMap { lines[$0].boundingBox }
+                    .contains(where: Self.isClipped)
+                if isClipped {
+                    if row.text.contains(where: \.isNumber) { cutsOffFinalAmount = true }
+                }
+                else {
+                    showsWholeRow = true
+                }
+                if !isClipped, let digits = Self.trailingAmountDigits(in: row.text) {
+                    amounts.append(digits)
+                    unreadRowCount = 0
+                    cutsOffFinalAmount = false
+                }
+                else {
+                    unreadRowCount += 1
+                }
             }
-            let boxes = totalRow.textLineIDs.compactMap { lines[$0].boundingBox }
-            guard !boxes.isEmpty, !boxes.contains(where: Self.isClipped) else { return nil }
-            let row = totalRow.text
-            totalDigits = Self.trailingAmountDigits(in: row)
-            let label =
-                totalRow.textLineIDs.lazy
-                .map { lines[$0] }
-                .first { Self.isFinalTotalRow($0.text) }?
-                .boundingBox ?? boxes[0]
-            centerX = Double(label.midX)
-            centerY = Double(label.midY)
+            guard showsWholeRow else { return nil }
+            self.amounts = amounts
+            self.unreadRowCount = unreadRowCount
+            self.cutsOffFinalAmount = cutsOffFinalAmount
+            textCenters = Dictionary(grouping: lines, by: \.text)
+                .compactMapValues { lines in
+                    guard lines.count == 1, let box = lines[0].boundingBox else { return nil }
+                    return CGPoint(x: box.midX, y: box.midY)
+                }
             self.time = time
         }
 
-        /// Whether the total row is in the same place as in `other`.
-        func isSteady(with other: Self) -> Bool {
-            abs(centerX - other.centerX) <= 0.045 && abs(centerY - other.centerY) <= 0.045
+        /// Whether the receipt moved further since `earlier` than a hand-held camera shakes, or
+        /// the frames share no text.
+        ///
+        /// Compares the text that both frames read. The rows that name the total can't tell: on a
+        /// long receipt they are closer together than a camera shakes.
+        func hasMoved(since earlier: Self) -> Bool {
+            let shifts = textCenters.compactMap { text, center in
+                earlier.textCenters[text].map { (x: center.x - $0.x, y: center.y - $0.y) }
+            }
+            guard !shifts.isEmpty else { return true }
+            let middle = shifts.count / 2
+            return abs(shifts.map(\.x).sorted()[middle]) > 0.045
+                || abs(shifts.map(\.y).sorted()[middle]) > 0.045
         }
 
-        /// The digits of the amount that ends `row`, or `nil` when it doesn't end in one.
+        /// The digits of the last number in `row`, or `nil` when it prints none or a broken one.
         ///
         /// Faint print often loses its decimal point, so "12 50" counts as the same amount as
         /// "12.50". The digits only tell two readings apart: nothing uses them as a number.
@@ -142,7 +189,7 @@ public struct ReceiptFrameStability: Sendable {
             return digits.contains(where: { $0 != "0" }) ? digits : nil
         }
 
-        private static func isFinalTotalRow(_ row: String) -> Bool {
+        private static func namesTotal(_ row: String) -> Bool {
             let value = normalized(row)
             let excludedLabels = [
                 "totalqty", "totalquantity", "totaldiscount", "totalsav", "totalvat", "vattotal",
