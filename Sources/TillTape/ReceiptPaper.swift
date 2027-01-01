@@ -22,7 +22,14 @@ public struct ReceiptPaper: Equatable, Sendable {
     ///
     /// Blocks its thread, so call it on ``ReceiptVisionQueue`` or ``ReceiptPaperDetector``.
     static func detect(in image: CGImage) throws -> ReceiptPaper? {
-        let request = VNDetectDocumentSegmentationRequest()
+        #if targetEnvironment(simulator)
+            // In the Simulator the document model gives corners that are not on the paper. Rectangle
+            // detection finds them there.
+            let request = VNDetectRectanglesRequest()
+            request.minimumAspectRatio = 0.1
+        #else
+            let request = VNDetectDocumentSegmentationRequest()
+        #endif
         try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
         guard let found = request.results?.first, found.confidence >= 0.5 else { return nil }
         let paper = ReceiptPaper(

@@ -39,6 +39,7 @@ Each type does one job, so the app decides how a scan looks and when it ends:
 | `ReceiptPaperDetector` | Finds the four corners of the paper in a camera frame |
 | `ReceiptFrameStability` | Decides from the text when the receipt is complete |
 | `ReceiptAnalyzer` | Turns the finished photo into a `ReceiptModel` |
+| `ReceiptVideoFrames` | Delivers the frames of a video file as a camera would |
 
 The detector runs on a queue of its own. Reading never waits for it, and a receipt whose corners are
 not found is still read.
@@ -52,6 +53,24 @@ if let paper = try await detector.paper(in: frame) {
 `ReceiptPaperBrackets` in `TillTapeUI` draws brackets on those corners. They snap onto the paper,
 follow it and fade when it is lost, and the app sets their colors. With Reduce Motion on only the
 fades are animated.
+
+### In the Simulator
+
+The Simulator has no camera, so a video takes its place. Its frames go through the same types as
+camera frames:
+
+```swift
+for try await frame in ReceiptVideoFrames(url: video) {
+    let lines = try await reader.lines(in: frame.image)
+    if stability.observe(lines, at: frame.time) { break }
+}
+```
+
+`Examples/TillTapeExample` is a small app with a live scan from a video or the camera, and a scan of
+a photo. It comes with a made-up receipt as a video and as a photo. Open
+`TillTapeExample.xcodeproj`, pick a Simulator and run. To try your own files, drag them onto the
+Simulator and choose them in the app. To start a scan at launch, pass `-scan video`, `-scan photo`
+or `-scan <path of a file>`.
 
 ## How a photo is read
 
