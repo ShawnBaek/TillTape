@@ -5,7 +5,7 @@
 
 Offline receipt recognition for iOS and macOS. Photos and text never leave the device.
 
-> Private and unreleased. No license has been chosen yet.
+> Private and unreleased.
 
 Text is read with Vision and structured with Apple's on-device model, so it needs iOS 27 or
 macOS 27 on a device with Apple Intelligence turned on. The system downloads that model once;
@@ -144,6 +144,12 @@ A country needs no Swift: a few JSON files and a test receipt. See
 [CONTRIBUTING.md](CONTRIBUTING.md). Sample photos are kept apart in `TillTapeSamples`, so apps that
 use TillTape do not download them. They come from public datasets credited in
 `TillTapeSamples/ATTRIBUTION.md`.
+
+## License
+
+TillTape is available under the [Apache License 2.0](LICENSE). When you distribute an app that uses
+it, include the license and the text of [NOTICE](NOTICE), for example on the app's list of open
+source licenses. The sample photos in `TillTapeSamples` keep their own licenses.
 
 ## References
 
