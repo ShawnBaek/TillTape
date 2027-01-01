@@ -29,7 +29,7 @@ public struct ReceiptCountryRules: Codable, Equatable, Sendable {
     public let languages: [String]
     public let taxLabels: [String]
     /// Regular expressions for text that only an address in this country has, such as a province
-    /// before a city. Upper and lower case matter.
+    /// before a city, or only its tax numbers. Upper and lower case matter.
     public let addressClues: [String]?
     /// A regular expression for each ``ReceiptAddress/Kind`` whose first group is the value.
     /// Upper and lower case do not matter. A kind without a pattern is not split off.
@@ -114,12 +114,23 @@ public struct ReceiptRules: Sendable {
         }
     }
 
-    /// Tells the model which labels mean "final total" in each language.
-    var totalGuidance: String {
-        let totals = languages.map { "- \($0.name): \($0.totalLabels.joined(separator: ", "))" }
-        let subtotals = subtotalLabels.map(\.text).joined(separator: ", ")
+    /// Tells the model which labels mean "final total", in the languages whose total or subtotal
+    /// labels the receipt prints, or in every language when it prints none.
+    ///
+    /// The labels of all languages are about 300 tokens the model has to read before it can
+    /// answer, and a receipt uses one or two of them.
+    func totalGuidance(for rows: [String]) -> String {
+        let printed = languages.filter { language in
+            Self.labels(language.totalLabels + language.subtotalLabels)
+                .contains { label in rows.contains(where: label.matches) }
+        }
+        let used = printed.isEmpty ? languages : printed
+        let totals = used.map { "- \($0.name): \($0.totalLabels.joined(separator: ", "))" }
+        let usedSubtotals = Self.labels(used.flatMap(\.subtotalLabels))
+        let subtotals = (usedSubtotals.isEmpty ? subtotalLabels : usedSubtotals).map(\.text)
+            .joined(separator: ", ")
         return """
-            Recognize final paid total labels in every supported receipt language:
+            Recognize final paid total labels:
             \(totals.joined(separator: "\n"))
             Treat subtotal labels as intermediate amounts, not the final paid total, including \(subtotals).
             """

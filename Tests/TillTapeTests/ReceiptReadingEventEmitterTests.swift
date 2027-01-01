@@ -39,26 +39,54 @@ struct ReceiptReadingEventEmitterTests {
         #expect(emitter.events(from: reading, isFinal: false).isEmpty)
     }
 
-    @Test("The total carries the resolved currency, and an item only one of its own it prints")
+    @Test("The total and its items carry the resolved currency")
     func currencyIsResolved() throws {
-        let lines = ["서울 강남구 테헤란로 1", "커피 4,500", "기념품 US$3.00", "합계 ₩8,500"]
+        let lines = ["서울 강남구 테헤란로 1", "커피 4,500", "합계 ₩4,500"]
         var emitter = ReceiptReadingEventEmitter(
             currencyResolver: ReceiptCurrencyResolver(lines: lines, fallbackCurrencyCode: "SGD")
         )
         let coffee = GeneratedContent(
-            properties: ["name": "커피", "price": 4500.0, "currencyCode": "EUR"]
-        )
-        let souvenir = GeneratedContent(
-            properties: ["name": "기념품", "price": 3.0, "currencyCode": "USD"]
+            properties: ["name": "커피", "price": 4500.0]
         )
         let reading = try snapshot([
-            "totalPrice": 8500.0, "currencyCode": "EUR", "countryCode": "USA",
-            "items": [coffee, souvenir],
+            "totalPrice": 4500.0, "currencyCode": "EUR", "countryCode": "USA",
+            "items": [coffee],
         ])
         let events = emitter.events(from: reading, isFinal: true)
         #expect(events.first { $0.kind == .location }?.countryCode == "KOR")
         #expect(events.first { $0.kind == .total }?.currencyCode == "KRW")
-        #expect(events.filter { $0.kind == .item }.map(\.currencyCode) == ["KRW", "USD"])
+        #expect(events.filter { $0.kind == .item }.map(\.currencyCode) == ["KRW"])
+    }
+
+    @Test("A misread total and item price are corrected before the app sees them")
+    func amountsAreCorrected() throws {
+        var emitter = ReceiptReadingEventEmitter(
+            ocrLines: ["CROISSANT 2,95", "PEPITO 1,95", "TOTAL TTC 4,90 EUR"]
+        )
+        let reading = try snapshot([
+            "totalPrice": 4900.0, "merchantName": "Boulangerie",
+            "items": [item("CROISSANT", price: 295), item("PEPITO", price: 1.95)],
+        ])
+        let events = emitter.events(from: reading, isFinal: false)
+        #expect(events.first { $0.kind == .total }?.totalPrice == 4.9)
+        #expect(events.filter { $0.kind == .item }.map(\.itemPrice) == [2.95])
+    }
+
+    @Test("An answer cut off in the notes keeps every item, and one cut off in an item drops it")
+    func cutOffAnswerKeepsWholeFields() throws {
+        let items = [item("NASI GORENG", price: 25000), item("ES TEH", price: 5000)]
+        var inNotes = ReceiptReadingEventEmitter()
+        let notes = try snapshot(["totalPrice": 30000.0, "items": items, "notes": "type object"])
+        let kinds = inNotes.events(from: notes, isFinal: false).map(\.kind)
+        #expect(kinds == [.total, .item, .item])
+        #expect(inNotes.lastEvents(from: notes).isEmpty)
+
+        var inItem = ReceiptReadingEventEmitter()
+        let partial = try snapshot(["totalPrice": 30000.0, "items": items])
+        #expect(
+            inItem.events(from: partial, isFinal: false).compactMap(\.itemName) == ["NASI GORENG"]
+        )
+        #expect(inItem.lastEvents(from: partial).isEmpty)
     }
 
     @Test("An item is emitted once the next item starts")
@@ -135,7 +163,7 @@ struct ReceiptReadingEventEmitterTests {
             formattedAddress: "",
             createdAt: "2026-12-14",
             category: .restaurant,
-            items: [.init(name: "NASI GORENG", price: 25000, quantity: 1, currencyCode: "")],
+            items: [.init(name: "NASI GORENG", price: 25000, quantity: 1)],
             notes: "",
             hasReliableTotal: true
         )
@@ -189,7 +217,7 @@ struct ReceiptReadingEventEmitterTests {
                 "countryCode": "",
                 "items": [
                     GeneratedContent(properties: [
-                        "name": "ES TEH", "price": 0.0, "quantity": 0, "currencyCode": "",
+                        "name": "ES TEH", "price": 0.0, "quantity": 0,
                     ])
                 ],
                 "notes": "",

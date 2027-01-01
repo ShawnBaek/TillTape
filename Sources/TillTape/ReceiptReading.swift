@@ -109,12 +109,6 @@ struct ReceiptReading {
 
         @Guide(description: "The quantity as printed. 0 when no quantity is printed.")
         var quantity: Int
-
-        @Guide(
-            description:
-                "ISO 4217 currency code, only when it differs from the total's. Empty otherwise."
-        )
-        var currencyCode: String
     }
 }
 
@@ -148,14 +142,26 @@ struct ReceiptReadingEventEmitter {
     let keepsNotesOnOneLine: Bool
     /// Decides the currency, or nil when there are no OCR lines and the model's currency stands.
     private let currencyResolver: ReceiptCurrencyResolver?
+    /// The OCR lines that amounts and the date are checked against, so a misread one never
+    /// reaches the app.
+    private let ocrLines: [String]
 
     private var emittedStages = Set<Stage>()
+    /// The country of the address, or else the one the model read, known once the total is finished.
+    private var countryCode: String?
     /// The currency of the total, known once the total and the country are finished.
     private var currencyCode: String?
+    /// The total after the check against the OCR lines, known once the total is finished.
+    private var total: Double?
     private var emittedItemCount = 0
 
-    init(keepsNotesOnOneLine: Bool = true, currencyResolver: ReceiptCurrencyResolver? = nil) {
+    init(
+        keepsNotesOnOneLine: Bool = true,
+        currencyResolver: ReceiptCurrencyResolver? = nil,
+        ocrLines: [String] = []
+    ) {
         self.keepsNotesOnOneLine = keepsNotesOnOneLine
+        self.ocrLines = ocrLines
         self.currencyResolver = currencyResolver
     }
 
@@ -178,7 +184,7 @@ struct ReceiptReadingEventEmitter {
         var events = [ReceiptExtractionEvent]()
         if isFinished(.total), markEmitted(.location) {
             let read = Self.text(reading.currencyCode)
-            let countryCode = currencyResolver?.addressCountryCode ?? Self.text(reading.countryCode)
+            countryCode = currencyResolver?.addressCountryCode ?? Self.text(reading.countryCode)
             currencyCode =
                 currencyResolver.map { $0.currencyCode(read: read, countryCode: countryCode) }
                 ?? read
@@ -186,8 +192,10 @@ struct ReceiptReadingEventEmitter {
                 events.append(ReceiptExtractionEvent(kind: .location, countryCode: countryCode))
             }
         }
-        if isFinished(.total), markEmitted(.total), let totalPrice = Self.amount(reading.totalPrice)
-        {
+        if isFinished(.total), markEmitted(.total), let read = Self.amount(reading.totalPrice) {
+            let totalPrice =
+                ReceiptTotalVerifier.correctedTotal(read, ocrLines: ocrLines) ?? read
+            total = totalPrice
             events.append(
                 ReceiptExtractionEvent(
                     kind: .total,
@@ -208,7 +216,12 @@ struct ReceiptReadingEventEmitter {
                 )
             )
         }
-        if isFinished(.date), markEmitted(.date), let createdAt = Self.text(reading.createdAt) {
+        if isFinished(.date), markEmitted(.date), let read = Self.text(reading.createdAt) {
+            let createdAt = ReceiptDateVerifier.correctedCreatedAt(
+                read,
+                countryCode: countryCode,
+                ocrLines: ocrLines
+            )
             events.append(ReceiptExtractionEvent(kind: .date, createdAt: createdAt))
         }
         if isFinished(.category), markEmitted(.category), let category = reading.category {
@@ -223,9 +236,9 @@ struct ReceiptReadingEventEmitter {
             events.append(
                 ReceiptExtractionEvent(
                     kind: .item,
-                    currencyCode: itemCurrencyCode(Self.text(item.currencyCode)),
+                    currencyCode: currencyCode,
                     itemName: item.name,
-                    itemPrice: Self.amount(item.price),
+                    itemPrice: itemPrice(Self.amount(item.price)),
                     itemQuantity: item.quantity.flatMap { $0 > 0 ? $0 : nil }
                 )
             )
@@ -251,11 +264,21 @@ struct ReceiptReadingEventEmitter {
         return events
     }
 
-    /// The currency the model read for an item when the receipt clearly prints it, and otherwise the
-    /// currency of the total.
-    private func itemCurrencyCode(_ read: String?) -> String? {
-        guard let read, let currencyResolver else { return read ?? currencyCode }
-        return currencyResolver.clearlyPrints(read) ? read : currencyCode
+    /// The events left when the answer has ended.
+    ///
+    /// An answer that was cut off has no last property. What it was writing is not whole, so
+    /// nothing more is emitted.
+    mutating func lastEvents(
+        from reading: ReceiptReading.PartiallyGenerated
+    ) -> [ReceiptExtractionEvent] {
+        reading.hasReliableTotal == nil ? [] : events(from: reading, isFinal: true)
+    }
+
+    /// The price of an item after the check against the OCR lines and the total.
+    private func itemPrice(_ read: Double?) -> Double? {
+        guard let read else { return nil }
+        return ReceiptTotalVerifier.correctedItemPrice(read, total: total, ocrLines: ocrLines)
+            ?? read
     }
 
     /// Generated text, or `nil` when the model wrote an empty string for "not on the receipt".

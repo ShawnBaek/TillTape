@@ -12,5 +12,8 @@
   "addressPatterns": {
     "postcode": "(?<![\\d-])(\\d{5})(?!\\d)",
     "locality": "(?<!\\d)\\d{5}\\s+(\\p{L}[\\p{L} .'-]*)"
-  }
+  },
+  "addressClues": [
+    "(?i)\\b[CN]\\.?I\\.?F\\b\\.?:?\\s*(?:ES[- ]?)?(?:[A-HJNP-SUVW][- ]?\\d{7}[\\dA-J]|\\d{8}-?[A-Z])\\b"
+  ]
 }

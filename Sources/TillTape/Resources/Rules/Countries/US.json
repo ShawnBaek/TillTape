@@ -7,7 +7,9 @@
     "en"
   ],
   "addressClues": [
-    "\\p{L}\\.?,\\s*(?:AL|AK|AZ|AR|CA|CO|CT|DC|FL|GA|HI|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)[.,]? +\\d{5}(?:-\\d{4})?\\b"
+    "\\p{L}\\.?,\\s*(?:AL|AK|AZ|AR|CA|CO|CT|DC|FL|GA|HI|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)[.,]? +\\d{5}(?:-\\d{4})?\\b",
+    "(?m)^\\s*(?:AK[.,]? +99|AL[.,]? +3[56]|AR[.,]? +7[12]|AZ[.,]? +8[56]|CA[.,]? +9[0-6]|CO[.,]? +8[01]|CT[.,]? +06|FL[.,]? +3[2-4]|GA[.,]? +3[019]|IL[.,]? +6[0-2]|IA[.,]? +5[0-2]|KS[.,]? +6[67]|KY[.,]? +4[0-2]|LA[.,]? +7[01]|MA[.,]? +0[125]|MD[.,]? +2[01]|MI[.,]? +4[89]|MN[.,]? +5[56]|MO[.,]? +6[3-5]|MT[.,]? +59|NC[.,]? +2[78]|ND[.,]? +58|NE[.,]? +6[89]|NH[.,]? +03|NJ[.,]? +0[78]|NM[.,]? +8[78]|NV[.,]? +8[89]|NY[.,]? +1[0-4]|OH[.,]? +4[3-5]|PA[.,]? +1[5-9]|RI[.,]? +02|SC[.,]? +29|SD[.,]? +57|TN[.,]? +3[78]|TX[.,]? +7[5-9]|UT[.,]? +84|VA[.,]? +2[0-46]|VT[.,]? +05|WA[.,]? +9[89]|WI[.,]? +5[34]|WV[.,]? +2[4-6]|WY[.,]? +8[23])\\d{3}(?:-\\d{4})?\\s*$",
+    "(?i)\\p{L}\\.?,\\s*(?:Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming)[.,]? +\\d{5}(?:-\\d{4})?\\b"
   ],
   "taxLabels": [
     "tax"

@@ -5,6 +5,8 @@ import ImageIO
 
 public enum ReceiptAnalyzerError: Error {
     case unsupportedReceiptLanguage(String)
+    /// The model's answer was cut off before it had read a total. Another try can succeed.
+    case unfinishedAnswer
 }
 
 /// One step of a streamed recognition. A custom UI can draw everything from these: the first
@@ -137,7 +139,8 @@ public struct ReceiptAnalyzer: Sendable {
         let session = ReceiptPrompts.session(
             localeInstruction: localeInstruction,
             input: input,
-            notesFormat: notesFormat
+            notesFormat: notesFormat,
+            rows: rows
         )
         let promptText = ReceiptPrompts.prompt(for: input, ocrLines: rows)
         let prompt =
@@ -165,20 +168,32 @@ public struct ReceiptAnalyzer: Sendable {
             currencyResolver: ReceiptCurrencyResolver(
                 lines: textLines,
                 fallbackCurrencyCode: fallbackCurrencyCode
-            )
+            ),
+            ocrLines: textLines
         )
         var lastReading: ReceiptReading.PartiallyGenerated?
         let stream = session.streamResponse(
             to: prompt,
             generating: ReceiptReading.self,
-            options: GenerationOptions(temperature: 0.1)
+            options: GenerationOptions(
+                temperature: 0.1,
+                maximumResponseTokens: ReceiptPrompts.maximumResponseTokens(rowCount: rows.count)
+            )
         )
-        for try await snapshot in stream {
-            lastReading = snapshot.content
-            apply(emitter.events(from: snapshot.content, isFinal: false))
+        do {
+            for try await snapshot in stream {
+                lastReading = snapshot.content
+                apply(emitter.events(from: snapshot.content, isFinal: false))
+            }
+        }
+        catch LanguageModelError.contextSizeExceeded where draft.hasPositiveTotal {
+            // The fields read before the answer grew too long are kept.
         }
         if let lastReading {
-            apply(emitter.events(from: lastReading, isFinal: true))
+            apply(emitter.lastEvents(from: lastReading))
+            guard lastReading.hasReliableTotal != nil || draft.hasPositiveTotal else {
+                throw ReceiptAnalyzerError.unfinishedAnswer
+            }
         }
         apply(Self.corrections(to: draft, textLines: textLines))
         let ocrItems = ReceiptOCRLineItemExtractor.extractItems(from: textLines)
