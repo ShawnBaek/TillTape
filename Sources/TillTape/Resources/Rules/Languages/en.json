@@ -26,5 +26,15 @@
     "receipt",
     "invoice",
     "cash"
+  ],
+  "columnHeadings": [
+    "item",
+    "items",
+    "description",
+    "descriptions",
+    "qty",
+    "quantity",
+    "price",
+    "amount"
   ]
 }

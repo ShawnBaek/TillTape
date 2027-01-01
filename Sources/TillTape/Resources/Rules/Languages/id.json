@@ -17,5 +17,10 @@
     "kembali",
     "kembalian",
     "bayar"
+  ],
+  "columnHeadings": [
+    "Nama",
+    "Jumlah",
+    "Harga"
   ]
 }

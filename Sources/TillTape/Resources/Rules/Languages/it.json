@@ -8,5 +8,12 @@
   ],
   "subtotalLabels": [
     "subtotale"
+  ],
+  "columnHeadings": [
+    "Descrizione",
+    "Quantità",
+    "Prezzo",
+    "Importo",
+    "IVA"
   ]
 }

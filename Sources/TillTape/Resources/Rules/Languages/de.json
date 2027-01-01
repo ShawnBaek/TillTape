@@ -12,5 +12,12 @@
   ],
   "subtotalLabels": [
     "Zwischensumme"
+  ],
+  "columnHeadings": [
+    "Artikel",
+    "Bezeichnung",
+    "Menge",
+    "Preis",
+    "Betrag"
   ]
 }

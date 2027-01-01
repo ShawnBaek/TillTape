@@ -201,6 +201,7 @@ public struct ReceiptAnalyzer: Sendable {
             draft.removeSubItems()
             apply(Self.itemEvents(from: ocrItems, fallbackCurrencyCode: draft.currencyCode))
         }
+        draft.removeUnpurchasedItems(rows: rows)
         draft.correctQuantities(rows: rows)
         yield(
             .init(

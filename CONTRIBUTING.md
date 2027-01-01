@@ -96,7 +96,8 @@ TillTape has its own small tool, `tilltape-eval`, and does not use that framewor
      "name": "Korean",
      "totalLabels": ["합계", "총액", "결제금액"],
      "subtotalLabels": ["소계"],
-     "orientationHints": ["영수증"]
+     "orientationHints": ["영수증"],
+     "columnHeadings": ["상품명", "단가", "수량", "금액"]
    }
    ```
 
@@ -104,6 +105,8 @@ TillTape has its own small tool, `tilltape-eval`, and does not use that framewor
    - `subtotalLabels`: amounts that are not the final one.
    - `orientationHints` (optional): other common words, used only to judge whether a photo was read
      the right way up.
+   - `columnHeadings` (optional): single words that head the columns of an item table, used to keep
+     the heading row out of the items.
    - `currency` (optional): the ISO 4217 code, only when receipts in this language are practically
      always in one currency. Leave it out for a language that countries with different currencies
      share, such as English or Spanish.
