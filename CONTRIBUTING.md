@@ -3,8 +3,8 @@
 TillTape reads receipts entirely on the device, so it gets better only when people add what their
 country's receipts look like. Most contributions need no Swift: a few JSON files and some receipts.
 
-> TillTape is private and has no license yet. Outside contributions open once a license is chosen,
-> because until then nobody could agree to its terms.
+> TillTape is private for now. Outside contributions open once it is public, under the
+> [Apache License 2.0](LICENSE).
 
 ## Two folders
 
