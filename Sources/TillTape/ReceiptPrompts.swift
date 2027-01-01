@@ -6,8 +6,7 @@ enum ReceiptPrompts {
     static func session(
         localeInstruction: String,
         input: ReceiptModelInput,
-        notesFormat: ReceiptNotesFormat,
-        rows: [String]
+        notesFormat: ReceiptNotesFormat
     ) -> LanguageModelSession {
         LanguageModelSession(
             tools: [],
@@ -18,7 +17,7 @@ enum ReceiptPrompts {
                 Read receipt data from the \(input.sourceDescription).
                 """
 
-                ReceiptRules.shared.totalGuidance(for: rows)
+                ReceiptRules.shared.totalGuidance
 
                 """
                 Rules:

@@ -139,8 +139,7 @@ public struct ReceiptAnalyzer: Sendable {
         let session = ReceiptPrompts.session(
             localeInstruction: localeInstruction,
             input: input,
-            notesFormat: notesFormat,
-            rows: rows
+            notesFormat: notesFormat
         )
         let promptText = ReceiptPrompts.prompt(for: input, ocrLines: rows)
         let prompt =
