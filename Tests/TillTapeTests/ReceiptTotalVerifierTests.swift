@@ -1,3 +1,4 @@
+import CoreImage
 import Testing
 
 @testable import TillTape
@@ -206,5 +207,55 @@ struct ReceiptTotalVerifierTests {
         #expect(ReceiptTotalVerifier.joiningDecimals("26. 04. 2026") == "26. 04. 2026")
         #expect(ReceiptTotalVerifier.joiningDecimals("1.50, 25") == "1.50, 25")
         #expect(ReceiptTotalVerifier.joiningDecimals("2, 405") == "2, 405")
+    }
+
+    @Test(
+        "The model reads an amount that OCR split as one number",
+        arguments: [
+            ("2. 20", "2.20"), ("0. 60-", "0.60-"), ("1, 17 B", "1,17 B"), ("8. 13€", "8.13€"),
+            ("***TOTAL RP38. 000", "***TOTAL RP38.000"), ("1, 980*", "1,980*"),
+            ("1, 234, 567", "1,234,567"), ("1.234, 56", "1.234,56"),
+        ]
+    )
+    func joinsSplitAmounts(line: String, joined: String) {
+        #expect(ReceiptTotalVerifier.joiningSplitAmounts(line) == joined)
+    }
+
+    @Test(
+        "Lists, dates and sizes are not split amounts",
+        arguments: [
+            "1. 100 Plus", "2. 50 CENT COOKIE", "1. 24. Stir Fried Beef", "2026. 10. 11",
+            "26. 04. 2026", "1. 500ml", "001 해태써니텐오렌지 1. 5L", "12. 1.051",
+            "SEKSYEN 10. 43300 SERI KEMBANGAN.", "1.50, 25",
+        ]
+    )
+    func keepsOtherNumbers(line: String) {
+        #expect(ReceiptTotalVerifier.joiningSplitAmounts(line) == line)
+    }
+
+    @Test("Rows join an amount within its own line only")
+    func rowsJoinSplitAmounts() throws {
+        func line(_ text: String, x: Double, y: Double) -> ReceiptOCRTextLine {
+            ReceiptOCRTextLine(
+                text: text,
+                confidence: 1,
+                boundingBox: CGRect(x: x, y: y, width: 0.2, height: 0.02)
+            )
+        }
+        let lines = [
+            line("Total (SGD)", x: 0.1, y: 0.5), line("2. 20", x: 0.7, y: 0.5),
+            line("Qty 2.", x: 0.1, y: 0.4), line("20", x: 0.7, y: 0.4),
+        ]
+        let result = ReceiptOCRResult(
+            image: try #require(
+                CIContext()
+                    .createCGImage(.black, from: CGRect(x: 0, y: 0, width: 4, height: 4))
+            ),
+            textLines: lines,
+            score: ReceiptOCRQualityScorer.score(lines),
+            rotationDegrees: 0,
+            paper: nil
+        )
+        #expect(result.recognizedRows == ["Total (SGD) 2.20", "Qty 2. 20"])
     }
 }

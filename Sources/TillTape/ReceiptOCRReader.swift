@@ -79,8 +79,15 @@ public struct ReceiptOCRResult: Sendable {
     }
 
     /// The text as printed rows, each label joined with its amount. See ``ReceiptOCRRowBuilder``.
+    ///
+    /// An amount that OCR split after its dot or comma ("2. 20") is joined again. Each line is
+    /// joined on its own, so a number never takes digits from the next column.
     public var recognizedRows: [String] {
-        ReceiptOCRRowBuilder.rows(from: textLines)
+        ReceiptOCRRowBuilder.rows(
+            from: textLines.map {
+                $0.replacingText(ReceiptTotalVerifier.joiningSplitAmounts($0.text))
+            }
+        )
     }
 }
 
