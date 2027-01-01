@@ -4,8 +4,10 @@ import TillTape
 
 /// The frames of the back camera, in the form a video delivers them.
 ///
-/// Delegate calls arrive on `queue`, which owns everything but the session's start and stop.
-final class CameraFrames: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
+/// Not isolated to the main actor, because the camera delivers its frames on a queue of its own.
+nonisolated final class CameraFrames: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
+    Sendable
+{
     enum Failure: Error { case notAllowed, unavailable }
 
     private let session = AVCaptureSession()
@@ -16,7 +18,8 @@ final class CameraFrames: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate
         self.continuation = continuation
     }
 
-    /// Asks for permission and starts the camera. It stops when the stream is no longer read.
+    /// Asks for permission and starts the camera, which stops when the stream is released or the
+    /// task that reads it is cancelled.
     static func start() async throws -> AsyncThrowingStream<ReceiptFrame, any Error> {
         guard await AVCaptureDevice.requestAccess(for: .video) else { throw Failure.notAllowed }
         let (stream, continuation) = AsyncThrowingStream.makeStream(
@@ -54,10 +57,13 @@ final class CameraFrames: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate
         }
         session.addInput(input)
         session.addOutput(output)
+        // Applied once, before the session starts: a change later rebuilds the capture pipeline.
+        let angle = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: nil)
+            .videoRotationAngleForHorizonLevelCapture
         if let connection = output.connection(with: .video),
-            connection.isVideoRotationAngleSupported(90)
+            connection.isVideoRotationAngleSupported(angle)
         {
-            connection.videoRotationAngle = 90
+            connection.videoRotationAngle = angle
         }
     }
 

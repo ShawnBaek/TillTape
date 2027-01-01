@@ -32,9 +32,11 @@ final class ScanModel {
                 corners = try await detector.paper(in: photo)?.corners
                 try await analyze(photo)
             case .video(let url):
-                try await scan(ReceiptVideoFrames(url: url, interval: 1 / 30))
+                let frames = ReceiptVideoFrames(url: url, interval: 1 / 30)
+                try await analyzeConfirmed(confirmedFrame(in: frames))
             case .camera:
-                try await scan(CameraFrames.start())
+                // The stream is released before the analysis, which stops the camera.
+                try await analyzeConfirmed(confirmedFrame(in: CameraFrames.start()))
             }
         }
         catch is CancellationError {}
@@ -45,7 +47,9 @@ final class ScanModel {
     }
 
     /// Shows every frame, and reads the newest one whenever the previous reading is done.
-    private func scan(_ frames: some AsyncSequence<ReceiptFrame, any Error>) async throws {
+    private func confirmedFrame(
+        in frames: some AsyncSequence<ReceiptFrame, any Error>
+    ) async throws -> ReceiptFrame? {
         try await withThrowingDiscardingTaskGroup { group in
             for try await frame in frames {
                 guard phase == .looking else { break }
@@ -60,12 +64,16 @@ final class ScanModel {
                 }
             }
         }
-        guard phase == .confirmed, let totalFrame else {
+        return phase == .confirmed ? totalFrame : nil
+    }
+
+    private func analyzeConfirmed(_ frame: ReceiptFrame?) async throws {
+        guard let frame else {
             phase = .failed("No receipt was confirmed before the video ended.")
             return
         }
         try await Task.sleep(for: .milliseconds(600))
-        try await analyze(totalFrame.image)
+        try await analyze(frame.image)
     }
 
     private func findPaper(in frame: ReceiptFrame) async {
@@ -93,7 +101,9 @@ final class ScanModel {
         }
         phase = .analyzing
         for try await update in ReceiptAnalyzer().streamReceipt(from: image) {
-            if let model = update.receiptModel { receipt = model }
+            // Until the last update the total can still be missing. The last one has no receipt when
+            // no total was found.
+            if update.isComplete || update.receiptModel != nil { receipt = update.receiptModel }
         }
         phase = receipt == nil ? .failed("The receipt shows no total.") : .finished
     }

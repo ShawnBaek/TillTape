@@ -32,7 +32,8 @@ public struct ReceiptVideoFrames: AsyncSequence, Sendable {
         /// At the speed of the video. Frames that pass while the previous one is being read are
         /// dropped, as a camera drops them.
         case realTime
-        /// Every frame in order, without waiting, so a test reads the same frames on any machine.
+        /// A frame at every interval, in order and without waiting, so a test reads the same
+        /// frames on any machine.
         case everyFrame
     }
 

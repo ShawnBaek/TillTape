@@ -72,6 +72,11 @@ a photo. It comes with a made-up receipt as a video and as a photo. Open
 Simulator and choose them in the app. To start a scan at launch, pass `-scan video`, `-scan photo`
 or `-scan <path of a file>`.
 
+The fields appear once the on-device model has read the receipt, so the Mac needs Apple Intelligence.
+The first scan after an installation can fail in the Simulator with a `SensitiveContentAnalysisML`
+error; Scan Again reads the receipt.
+To use the camera, choose your team and a bundle identifier of your own, then run on a device.
+
 ## How a photo is read
 
 1. The outline of the paper is found and flattened, which undoes the angle of the photo.

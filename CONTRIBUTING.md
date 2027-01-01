@@ -316,4 +316,4 @@ pull request, and show that the older samples still give the same result.
 - `TillTape` stays offline: no network calls, no logging of receipt contents, no user-facing text
   and no third-party dependencies. Screens belong in `TillTapeUI`.
 - Country and language facts belong in the JSON rules, not in Swift.
-- Format with `swift format --in-place --recursive Sources Tests`.
+- Format with `swift format --in-place --recursive Sources Tests Examples Scripts`.

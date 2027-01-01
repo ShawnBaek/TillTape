@@ -29,6 +29,7 @@ struct SourceList: View {
             }
             .navigationTitle("TillTape")
             .navigationDestination(for: ScanSource.self) { ScanView(source: $0) }
+            .onChange(of: path) { if path.isEmpty { PickedFile.removeCopies() } }
             .task(id: pickedItem) { await openPickedItem() }
             .alert("The file could not be opened.", isPresented: $couldNotOpen) {}
         }
