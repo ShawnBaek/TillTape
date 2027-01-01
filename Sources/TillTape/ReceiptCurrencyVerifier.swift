@@ -11,7 +11,7 @@ import Foundation
 /// US dollar. So ``evidence(for:ocrLines:)`` tells such a symbol apart.
 ///
 /// ``ReceiptAnalyzer`` decides both cases by the receipt's address, the country the model
-/// read, the language and the fallback currency, in this order.
+/// read, the language and the expected currency, in this order.
 public enum ReceiptCurrencyVerifier {
     /// How a receipt prints a currency.
     public enum Evidence: Sendable {

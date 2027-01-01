@@ -41,14 +41,14 @@ public struct ReceiptAnalyzer: Sendable {
 
     /// Reads the receipt and returns once it is finished.
     ///
-    /// It reads the same way as ``streamReceipt(from:orientation:preparedOCR:fallbackCurrencyCode:input:notesFormat:)``.
+    /// It reads the same way as ``streamReceipt(from:orientation:preparedOCR:expectedCurrencyCode:input:notesFormat:)``.
     ///
     /// - Returns: What OCR read, and the receipt, which is nil when the photo shows no total.
     public func summaryReceipt(
         from image: CGImage,
         orientation: CGImagePropertyOrientation = .up,
         preparedOCR: ReceiptOCRResult? = nil,
-        fallbackCurrencyCode: String? = nil,
+        expectedCurrencyCode: String? = nil,
         input: ReceiptModelInput = .ocrText,
         notesFormat: ReceiptNotesFormat = .guideLines
     ) async throws -> (ocr: ReceiptOCRResult, receiptModel: ReceiptModel?) {
@@ -58,7 +58,7 @@ public struct ReceiptAnalyzer: Sendable {
             from: image,
             orientation: orientation,
             preparedOCR: preparedOCR,
-            fallbackCurrencyCode: fallbackCurrencyCode,
+            expectedCurrencyCode: expectedCurrencyCode,
             input: input,
             notesFormat: notesFormat
         ) {
@@ -76,16 +76,17 @@ public struct ReceiptAnalyzer: Sendable {
     ///
     /// - Parameters:
     ///   - preparedOCR: Lines the user already highlighted; when nil the whole photo is read.
-    ///   - fallbackCurrencyCode: The ISO 4217 code to use when neither the print, the address nor
-    ///     the language of the receipt tells its currency. The currency of where the photo was
-    ///     taken is the best choice.
+    ///   - expectedCurrencyCode: The ISO 4217 code that settles a symbol several currencies share,
+    ///     such as "$", when nothing else on the receipt does. The currency of where the photo was
+    ///     taken is the best choice. A receipt that says nothing about its currency has none in
+    ///     the result, whatever is expected.
     ///   - input: What the model reads. An image input becomes ``ReceiptModelInput/ocrText`` when
     ///     the model cannot take images.
     public func streamReceipt(
         from image: CGImage,
         orientation: CGImagePropertyOrientation = .up,
         preparedOCR: ReceiptOCRResult? = nil,
-        fallbackCurrencyCode: String? = nil,
+        expectedCurrencyCode: String? = nil,
         input: ReceiptModelInput = .ocrText,
         notesFormat: ReceiptNotesFormat = .oneLine
     ) -> AsyncThrowingStream<ReceiptAnalysisUpdate, Error> {
@@ -102,7 +103,7 @@ public struct ReceiptAnalyzer: Sendable {
                     continuation.yield(.init(ocr: ocr))
                     try await extractReceipt(
                         from: ocr,
-                        fallbackCurrencyCode: fallbackCurrencyCode,
+                        expectedCurrencyCode: expectedCurrencyCode,
                         input: input.resolved(hasImage: true),
                         notesFormat: notesFormat
                     ) {
@@ -122,7 +123,7 @@ public struct ReceiptAnalyzer: Sendable {
     /// compare what it read with the OCR text.
     private func extractReceipt(
         from ocr: ReceiptOCRResult,
-        fallbackCurrencyCode: String?,
+        expectedCurrencyCode: String?,
         input: ReceiptModelInput,
         notesFormat: ReceiptNotesFormat,
         yield: (ReceiptAnalysisUpdate) -> Void
@@ -166,7 +167,7 @@ public struct ReceiptAnalyzer: Sendable {
             keepsNotesOnOneLine: notesFormat == .oneLine,
             currencyResolver: ReceiptCurrencyResolver(
                 lines: textLines,
-                fallbackCurrencyCode: fallbackCurrencyCode
+                expectedCurrencyCode: expectedCurrencyCode
             ),
             ocrLines: textLines
         )

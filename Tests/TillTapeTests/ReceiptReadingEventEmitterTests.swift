@@ -43,7 +43,7 @@ struct ReceiptReadingEventEmitterTests {
     func currencyIsResolved() throws {
         let lines = ["서울 강남구 테헤란로 1", "커피 4,500", "합계 ₩4,500"]
         var emitter = ReceiptReadingEventEmitter(
-            currencyResolver: ReceiptCurrencyResolver(lines: lines, fallbackCurrencyCode: "SGD")
+            currencyResolver: ReceiptCurrencyResolver(lines: lines, expectedCurrencyCode: "SGD")
         )
         let coffee = GeneratedContent(
             properties: ["name": "커피", "price": 4500.0]
