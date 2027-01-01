@@ -16,11 +16,14 @@ enum ReceiptDateVerifier {
         ///
         /// A date that starts with a full year has one reading. Any other is read in `order`. When
         /// that gives no date, a date with a full year is still clear if only one order fits
-        /// (12/25/2026).
+        /// (12/25/2026). Without an `order` so is 12/25/26, which cannot start with its year.
         func isoDate(in order: [Part]?) -> String? {
             if numbers[0].count == 4 { return isoDate(ordered: yearFirst) }
             if let order, let date = isoDate(ordered: order) { return date }
-            guard numbers[2].count == 4 else { return nil }
+            let hasFullYear = numbers[2].count == 4
+            guard hasFullYear || (order == nil && isoDate(ordered: yearFirst) == nil) else {
+                return nil
+            }
             let dates = Set([dayFirst, monthFirst].compactMap(isoDate(ordered:)))
             return dates.count == 1 ? dates.first : nil
         }

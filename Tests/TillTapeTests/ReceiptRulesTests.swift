@@ -53,6 +53,18 @@ struct ReceiptRulesTests {
         #expect(guidance.contains("sub-total"))
     }
 
+    @Test(
+        "An amount payable is a total",
+        arguments: ["Amount Payable 6.35", "TOTAL PAYABLE: 6.35", "Total Amt Payable : 6.35"]
+    )
+    func payableLabel(row: String) {
+        #expect(ReceiptRules.shared.printsTotalLabel(row))
+        #expect(ReceiptRules.shared.totalGuidance(for: [row]).contains("amount payable"))
+        #expect(
+            !ReceiptOCRLineItemExtractor.isLikelyItem(.init(name: row, price: 6.35, quantity: 1))
+        )
+    }
+
     @Test("An answer may be long enough for a receipt with many items")
     func responseLimit() {
         #expect(ReceiptPrompts.maximumResponseTokens(rowCount: 0) == 1000)

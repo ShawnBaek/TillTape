@@ -216,7 +216,13 @@ public struct ReceiptAnalyzer: Sendable {
         ocrLines: [String]
     ) -> ReceiptExtractionEvent? {
         draft.totalPrice
-            .flatMap { ReceiptTotalVerifier.correctedTotal($0, ocrLines: ocrLines) }
+            .flatMap {
+                ReceiptTotalVerifier.correctedTotal(
+                    $0,
+                    currencyCode: draft.currencyCode,
+                    ocrLines: ocrLines
+                )
+            }
             .map { ReceiptExtractionEvent(kind: .total, totalPrice: $0) }
     }
 
