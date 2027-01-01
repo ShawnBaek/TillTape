@@ -7,7 +7,8 @@
     "vi"
   ],
   "addressClues": [
-    "(?i)\\bHà Nội\\b|\\bTP\\.?\\s*HCM\\b|Hồ Chí Minh|Đà Nẵng"
+    "(?i)\\bTP\\.? *(?:HCM|Hồ Chí Minh)",
+    "(?i)\\b(?:Quận|Phường|Đường)\\b[^\\n]{0,60}(?:Hà Nội|HCM|Hồ Chí Minh|Đà Nẵng)"
   ],
   "taxLabels": [
     "VAT"

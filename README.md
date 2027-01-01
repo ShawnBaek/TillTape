@@ -34,8 +34,9 @@ Many receipts print no currency, or only a `$` that several share. The strongest
 
 1. the currency the receipt clearly prints, such as `₩`, `KRW` or `US$`
 2. the country of the printed address
-3. the language, when its receipts are practically always in one currency, such as Korean
-4. `fallbackCurrencyCode`, such as the currency of where the device is
+3. the country the model read from the rest of the text
+4. the language, when its receipts are practically always in one currency, such as Korean
+5. `fallbackCurrencyCode`, such as the currency of where the device is
 
 The location comes last because receipts are often scanned after the trip.
 

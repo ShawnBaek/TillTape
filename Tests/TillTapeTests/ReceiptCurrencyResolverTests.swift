@@ -20,6 +20,41 @@ struct ReceiptCurrencyResolverTests {
     @Test(
         arguments: [
             Hints(
+                testDescription: "A clear print stands when the model left the currency empty",
+                lines: ["SUMME 12,50 €"],
+                fallback: "KRW",
+                expected: "EUR"
+            ),
+            Hints(
+                testDescription: "A clear print stands when the model misread it",
+                lines: ["서울 강남구 테헤란로 1", "합계 US$8.90"],
+                read: "KRW",
+                expected: "USD"
+            ),
+            Hints(
+                testDescription: "Of two clear prints the one a hint names stands",
+                lines: ["서울 강남구 테헤란로 1", "합계 ₩12,000", "US$8.90"],
+                expected: "KRW"
+            ),
+            Hints(
+                testDescription: "A fallback the printed symbol rules out is dropped",
+                lines: ["TOTAL $8.90"],
+                fallback: "KRW",
+                expected: nil
+            ),
+            Hints(
+                testDescription: "The address stands beside a symbol it does not use",
+                lines: ["서울 강남구 테헤란로 1", "$ 4,500"],
+                fallback: "JPY",
+                expected: "KRW"
+            ),
+            Hints(
+                testDescription: "A blank fallback is no hint",
+                lines: english,
+                fallback: " ",
+                expected: nil
+            ),
+            Hints(
                 testDescription: "A clear print beats every other hint",
                 lines: ["서울 강남구 테헤란로 1", "합계 US$8.90"],
                 read: "USD",
@@ -124,6 +159,17 @@ struct ReceiptCurrencyResolverTests {
             ["Nº factura simplificada: S310105/0939060"],
             ["SUBTOTALE", "IN. 20911"],
             ["TOTAL", "OR 12345"],
+            ["Order ID 12345"],
+            ["CHECK IN 12345"],
+            ["München, DE 80336"],
+            ["Receipt No. S123456"],
+            ["Invoice S310105"],
+            ["SKU B12 2EA"],
+            ["T5 2XL 19.90"],
+            ["Table A1", "2EA Coke"],
+            ["Medan Selera Kampung Baru"],
+            ["北海道牛乳 28"],
+            ["Bún chả Hà Nội 12.50"],
         ]
     )
     func noAddress(lines: [String]) {

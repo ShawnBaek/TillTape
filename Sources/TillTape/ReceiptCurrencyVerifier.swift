@@ -10,8 +10,8 @@ import Foundation
 /// The model then picks one of them, and on a Singapore receipt printed with "$" it picked the
 /// US dollar. So ``evidence(for:ocrLines:)`` tells such a symbol apart.
 ///
-/// ``ReceiptAnalyzer`` decides both cases by the receipt's address, its language and the fallback
-/// currency, in this order.
+/// ``ReceiptAnalyzer`` decides both cases by the receipt's address, the country the model
+/// read, the language and the fallback currency, in this order.
 public enum ReceiptCurrencyVerifier {
     /// How a receipt prints a currency.
     public enum Evidence: Sendable {

@@ -8,8 +8,8 @@
     "en"
   ],
   "addressClues": [
-    "\\bJl\\.?\\s+\\p{L}",
-    "\\b(?:Jakarta|Bandung|Surabaya|Yogyakarta|Denpasar|Semarang|Medan)\\b"
+    "\\bJl\\.? +\\p{L}",
+    "\\b(?:Jakarta|Bandung|Surabaya|Yogyakarta|Denpasar|Semarang|Medan)\\s+(?:Pusat|Selatan|Barat|Timur|Utara|\\d{5})\\b"
   ],
   "taxLabels": [
     "pajak",

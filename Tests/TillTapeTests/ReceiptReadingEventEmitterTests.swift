@@ -41,20 +41,24 @@ struct ReceiptReadingEventEmitterTests {
 
     @Test("The total carries the resolved currency, and an item only one of its own it prints")
     func currencyIsResolved() throws {
-        let lines = ["서울 강남구 테헤란로 1", "커피 4,500", "합계 4,500"]
+        let lines = ["서울 강남구 테헤란로 1", "커피 4,500", "기념품 US$3.00", "합계 ₩8,500"]
         var emitter = ReceiptReadingEventEmitter(
             currencyResolver: ReceiptCurrencyResolver(lines: lines, fallbackCurrencyCode: "SGD")
         )
         let coffee = GeneratedContent(
-            properties: ["name": "커피", "price": 4500.0, "currencyCode": "USD"]
+            properties: ["name": "커피", "price": 4500.0, "currencyCode": "EUR"]
+        )
+        let souvenir = GeneratedContent(
+            properties: ["name": "기념품", "price": 3.0, "currencyCode": "USD"]
         )
         let reading = try snapshot([
-            "totalPrice": 4500.0, "currencyCode": "USD", "items": [coffee],
+            "totalPrice": 8500.0, "currencyCode": "EUR", "countryCode": "USA",
+            "items": [coffee, souvenir],
         ])
         let events = emitter.events(from: reading, isFinal: true)
         #expect(events.first { $0.kind == .location }?.countryCode == "KOR")
         #expect(events.first { $0.kind == .total }?.currencyCode == "KRW")
-        #expect(events.first { $0.kind == .item }?.currencyCode == "KRW")
+        #expect(events.filter { $0.kind == .item }.map(\.currencyCode) == ["KRW", "USD"])
     }
 
     @Test("An item is emitted once the next item starts")

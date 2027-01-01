@@ -104,6 +104,9 @@ TillTape has its own small tool, `tilltape-eval`, and does not use that framewor
    - `subtotalLabels`: amounts that are not the final one.
    - `orientationHints` (optional): other common words, used only to judge whether a photo was read
      the right way up.
+   - `currency` (optional): the ISO 4217 code, only when receipts in this language are practically
+     always in one currency. Leave it out for a language that countries with different currencies
+     share, such as English or Spanish.
    - Upper and lower case, Latin accents and spaces inside Chinese, Japanese, Korean and Thai
      labels do not matter, so one spelling is enough.
 
@@ -125,6 +128,11 @@ TillTape has its own small tool, `tilltape-eval`, and does not use that framewor
    ```
 
    - `alpha3`: the ISO 3166-1 three-letter code.
+   - `addressClues` (optional): regular expressions for text that only an address in this country
+     has, such as a province before a city. They decide the currency when the receipt prints none,
+     so a miss is better than a wrong match: a city name alone is also a dish or a shop. Upper and
+     lower case matter, and the lines are searched as one text with line breaks. Add an address
+     and a few similar texts that are not addresses to `ReceiptCurrencyResolverTests.swift`.
    - `addressPatterns` (optional): regular expressions that split an address into the parts of
      [RFC 9553](https://www.rfc-editor.org/rfc/rfc9553.html#section-2.5.1): `postcode`, `region`,
      `locality` (city or town) and `district`. Each has exactly one group, which is the value. Leave

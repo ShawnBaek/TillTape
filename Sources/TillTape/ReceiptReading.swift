@@ -37,8 +37,8 @@ struct ReceiptReading {
     )
     var currencyCode: String
 
-    /// Generated with the total, so the app knows the country when the total arrives and can
-    /// the currency can follow the country when the receipt prints none.
+    /// Generated with the total, so the app knows the country when the total arrives and the
+    /// currency can follow it when the receipt prints none.
     @Guide(
         description:
             "ISO 3166-1 alpha-3 country code of the merchant, from the address, phone number or language the receipt prints. Empty when unknown."
@@ -178,7 +178,7 @@ struct ReceiptReadingEventEmitter {
         var events = [ReceiptExtractionEvent]()
         if isFinished(.total), markEmitted(.location) {
             let read = Self.text(reading.currencyCode)
-            let countryCode = Self.text(reading.countryCode) ?? currencyResolver?.addressCountryCode
+            let countryCode = currencyResolver?.addressCountryCode ?? Self.text(reading.countryCode)
             currencyCode =
                 currencyResolver.map { $0.currencyCode(read: read, countryCode: countryCode) }
                 ?? read

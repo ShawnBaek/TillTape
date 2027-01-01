@@ -2,18 +2,23 @@ import Foundation
 
 /// Decides which currency a receipt is in.
 ///
-/// A currency the receipt clearly prints always stands. Many receipts print none, or only a symbol
-/// that several currencies share, such as "$". Then the strongest hint decides:
+/// A currency the receipt clearly prints always stands, whether or not the model read it. Many
+/// receipts print none, or only a symbol that several currencies share, such as "$". Then the
+/// strongest hint decides:
 ///
 /// 1. The printed address, as the country's rules recognize it.
 /// 2. The country the model read.
 /// 3. The language, when receipts in it are practically always in one currency.
 /// 4. The fallback the app gave, such as the currency of where the device is. It comes last
 ///    because a receipt is often scanned after the trip.
+///
+/// A hint that fits a printed shared symbol goes before one that does not.
 struct ReceiptCurrencyResolver {
     /// The ISO 3166-1 alpha-3 code of the one country whose rules recognize the printed address.
     let addressCountryCode: String?
     private let lines: [String]
+    /// How the receipt prints the currency of each country that has rules.
+    private let printed: [String: ReceiptCurrencyVerifier.Evidence]
     private let addressCurrencyCode: String?
     private let languageCurrencyCode: String?
     private let fallbackCurrencyCode: String?
@@ -23,7 +28,13 @@ struct ReceiptCurrencyResolver {
     ///   - fallbackCurrencyCode: The ISO 4217 code for a receipt that says nothing about its own.
     init(lines: [String], fallbackCurrencyCode: String?, rules: ReceiptRules = .shared) {
         self.lines = lines
-        self.fallbackCurrencyCode = fallbackCurrencyCode?.uppercased()
+        self.fallbackCurrencyCode = fallbackCurrencyCode.flatMap(Self.normalized)
+        printed = Dictionary(
+            uniqueKeysWithValues: Set(rules.countries.map(\.currency))
+                .map {
+                    ($0, ReceiptCurrencyVerifier.evidence(for: $0, ocrLines: lines))
+                }
+        )
         let countries = rules.countries(ofAddressIn: lines)
         addressCountryCode = countries.count == 1 ? countries.first?.alpha3 : nil
         let currencies = Set(countries.map(\.currency))
@@ -41,26 +52,46 @@ struct ReceiptCurrencyResolver {
     ///   - read: The ISO 4217 code the model read, which may be a guess.
     ///   - countryCode: The ISO 3166-1 code the model read, of two or three letters.
     func currencyCode(read: String?, countryCode: String?) -> String? {
-        let hints = [
+        let read = read.flatMap(Self.normalized)
+        if let read, evidence(for: read) == .unambiguous { return read }
+
+        /// What the receipt says about itself, strongest first.
+        let ownHints = [
             addressCurrencyCode,
             countryCode.flatMap(Self.currencyCode(ofCountry:)),
             languageCurrencyCode,
-            fallbackCurrencyCode,
         ]
         .compactMap(\.self)
-        switch read.map({ ReceiptCurrencyVerifier.evidence(for: $0, ocrLines: lines) }) {
-        case .unambiguous:
-            return read
-        case .sharedSymbol:
-            return hints.first { ReceiptCurrencyVerifier.isPrinted($0, ocrLines: lines) } ?? read
-        case .notPrinted, nil:
-            return hints.first
+        let hints = ownHints + [fallbackCurrencyCode].compactMap(\.self)
+
+        let clear = Set(printed.filter { $0.value == .unambiguous }.keys)
+        if !clear.isEmpty {
+            return hints.first(where: clear.contains) ?? (clear.count == 1 ? clear.first : nil)
+                ?? read
         }
+        if let fitting = hints.first(where: { evidence(for: $0) == .sharedSymbol }) {
+            return fitting
+        }
+        if let read, evidence(for: read) == .sharedSymbol { return read }
+        // The fallback knows nothing about the receipt, so a symbol it never uses rules it out.
+        let printsSharedSymbol = printed.values.contains(.sharedSymbol)
+        return printsSharedSymbol ? ownHints.first : hints.first
     }
 
     /// Whether the receipt prints the currency in a way no other currency is printed.
     func clearlyPrints(_ currencyCode: String) -> Bool {
-        ReceiptCurrencyVerifier.evidence(for: currencyCode, ocrLines: lines) == .unambiguous
+        evidence(for: currencyCode) == .unambiguous
+    }
+
+    private func evidence(for currencyCode: String) -> ReceiptCurrencyVerifier.Evidence {
+        printed[currencyCode]
+            ?? ReceiptCurrencyVerifier.evidence(for: currencyCode, ocrLines: lines)
+    }
+
+    /// The code in upper case, or nil when it cannot be an ISO 4217 code.
+    private static func normalized(_ currencyCode: String) -> String? {
+        let code = currencyCode.trimmingCharacters(in: .whitespaces).uppercased()
+        return code.count == 3 && code.allSatisfy(\.isLetter) ? code : nil
     }
 
     /// The system's currency for an ISO 3166-1 country code.
