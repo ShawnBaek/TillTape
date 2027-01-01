@@ -176,7 +176,7 @@ public enum ReceiptItemQuantityVerifier {
     }
 
     /// Upper-cased letters and digits only, so spacing and punctuation do not count.
-    private static func normalized(_ text: String) -> String {
+    static func normalized(_ text: String) -> String {
         String(
             text.uppercased().unicodeScalars.filter(CharacterSet.alphanumerics.contains)
                 .map(Character.init)

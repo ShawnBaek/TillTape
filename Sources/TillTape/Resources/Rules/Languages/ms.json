@@ -13,5 +13,11 @@
     "tunai",
     "baki",
     "resit"
+  ],
+  "columnHeadings": [
+    "Perkara",
+    "Kuantiti",
+    "Harga",
+    "Jumlah"
   ]
 }

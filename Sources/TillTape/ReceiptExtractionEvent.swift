@@ -190,6 +190,11 @@ public struct ReceiptExtractionDraft: Equatable, Sendable {
         }
     }
 
+    /// Removes the items that the printed rows show were not bought. See ``ReceiptItemVerifier``.
+    mutating func removeUnpurchasedItems(rows: [String]) {
+        subItems = ReceiptItemVerifier.purchasedItems(subItems, total: totalPrice, rows: rows)
+    }
+
     public mutating func removeSubItems() {
         subItems.removeAll()
     }

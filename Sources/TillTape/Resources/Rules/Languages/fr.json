@@ -9,5 +9,13 @@
   ],
   "subtotalLabels": [
     "sous-total"
+  ],
+  "columnHeadings": [
+    "Article",
+    "Désignation",
+    "Qté",
+    "Quantité",
+    "Prix",
+    "Montant"
   ]
 }

@@ -12,6 +12,8 @@ public struct ReceiptLanguageRules: Codable, Equatable, Sendable {
     public let subtotalLabels: [String]
     /// Other common receipt words. Only used to judge whether OCR read the photo the right way up.
     public let orientationHints: [String]?
+    /// Single words that head the columns of an item table, such as "qty" and "price".
+    public let columnHeadings: [String]?
     /// ISO 4217 code, only for a language whose receipts are practically always in one currency.
     /// Nil for English, Spanish, German and others that countries with different currencies share.
     public let currency: String?
@@ -59,6 +61,7 @@ public struct ReceiptRules: Sendable {
     let subtotalLabels: [ReceiptLabel]
     let taxLabels: [ReceiptLabel]
     let orientationLabels: [ReceiptLabel]
+    private let columnHeadings: Set<String>
 
     public static let shared: ReceiptRules = {
         do {
@@ -75,6 +78,7 @@ public struct ReceiptRules: Sendable {
         totalLabels = Self.labels(languages.flatMap(\.totalLabels))
         subtotalLabels = Self.labels(languages.flatMap(\.subtotalLabels))
         taxLabels = Self.labels(countries.flatMap(\.taxLabels))
+        columnHeadings = Set(languages.flatMap { $0.columnHeadings ?? [] }.map(ReceiptLabel.folded))
         orientationLabels = Self.labels(
             languages.flatMap {
                 $0.totalLabels + $0.subtotalLabels + ($0.orientationHints ?? [])
@@ -101,6 +105,14 @@ public struct ReceiptRules: Sendable {
     package func printsTotalLabel(_ line: String) -> Bool {
         totalLabels.contains { $0.matches(line) }
             && !subtotalLabels.contains { $0.matches(line) }
+    }
+
+    /// Whether the row is the heading of an item table: at least two of its words each head a
+    /// column. One is not enough, as "ITEM" or "SET PRICE" may be part of a name.
+    func printsColumnHeadings(_ row: String) -> Bool {
+        let words = row.split { $0.isWhitespace || "()/:|".contains($0) }
+        return Set(words.map { ReceiptLabel.folded(String($0)) }.filter(columnHeadings.contains))
+            .count >= 2
     }
 
     /// The countries whose ``ReceiptCountryRules/addressClues`` the lines show.
@@ -171,7 +183,7 @@ struct ReceiptLabel: Equatable, Sendable {
 
     /// Lowercased and without accents, which OCR often misreads ("Tống cộng" for "Tổng cộng").
     /// Only Latin letters change: marks carry meaning in Japanese and Thai.
-    private static func folded(_ text: String) -> String {
+    static func folded(_ text: String) -> String {
         String(
             text.lowercased()
                 .map { character in
