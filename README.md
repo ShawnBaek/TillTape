@@ -141,25 +141,25 @@ Every change is measured on receipts with known answers, country by country.
 limits.
 
 The finished receipt from the on-device model, on 155 public receipts with the version that became
-0.0.1:
+0.0.2:
 
 | Country | Total | Currency | Date | Merchant | Address | Items |
 |---|---|---|---|---|---|---|
-| Indonesia | 28 / 30 | 7 / 30 | – | – | – | 16 / 30 |
-| South Korea | 14 / 15 | 15 / 15 | 14 / 15 | 0 / 2 | 14 / 15 | 3 / 4 |
-| Malaysia | 12 / 15 | 13 / 15 | 14 / 15 | 8 / 15 | 10 / 14 | – |
-| United States | 9 / 10 | 6 / 10 | 5 / 5 | 6 / 9 | 8 / 9 | 6 / 10 |
-| United Kingdom | 10 / 10 | 9 / 10 | 3 / 3 | 6 / 9 | 5 / 8 | 4 / 10 |
-| Singapore | 10 / 10 | 10 / 10 | 10 / 10 | 6 / 9 | 5 / 9 | 7 / 9 |
-| Germany | 7 / 10 | 9 / 10 | 8 / 10 | 4 / 10 | 7 / 10 | 5 / 10 |
-| France | 10 / 10 | 10 / 10 | 10 / 10 | 5 / 9 | 10 / 10 | 8 / 10 |
+| Indonesia | 28 / 30 | 7 / 30 | – | – | – | 17 / 30 |
+| South Korea | 15 / 15 | 15 / 15 | 15 / 15 | 0 / 2 | 14 / 15 | 3 / 4 |
+| Malaysia | 13 / 15 | 14 / 15 | 15 / 15 | 11 / 15 | 11 / 14 | – |
+| United States | 9 / 10 | 7 / 10 | 5 / 5 | 6 / 9 | 9 / 9 | 6 / 10 |
+| United Kingdom | 10 / 10 | 9 / 10 | 3 / 3 | 6 / 9 | 4 / 8 | 5 / 10 |
+| Singapore | 10 / 10 | 10 / 10 | 9 / 10 | 5 / 9 | 5 / 9 | 7 / 9 |
+| Germany | 7 / 10 | 9 / 10 | 8 / 10 | 6 / 10 | 7 / 10 | 5 / 10 |
+| France | 10 / 10 | 10 / 10 | 10 / 10 | 6 / 9 | 8 / 10 | 7 / 10 |
 | Italy | 10 / 10 | 10 / 10 | 8 / 9 | 4 / 10 | 7 / 9 | 8 / 10 |
-| Spain | 10 / 10 | 9 / 10 | 6 / 8 | 3 / 10 | 6 / 9 | 6 / 10 |
+| Spain | 10 / 10 | 9 / 10 | 7 / 8 | 3 / 10 | 6 / 9 | 6 / 10 |
 | Japan | 10 / 11 | 11 / 11 | 10 / 11 | 3 / 10 | 8 / 9 | 5 / 10 |
-| China | 10 / 10 | 3 / 10 | 9 / 9 | 6 / 8 | 4 / 7 | 4 / 9 |
+| China | 10 / 10 | 4 / 10 | 9 / 9 | 6 / 8 | 4 / 7 | 5 / 9 |
 | Thailand | 2 / 3 | 2 / 3 | 1 / 3 | 1 / 3 | 1 / 1 | 1 / 1 |
 | Vietnam | 1 / 1 | 0 / 1 | – | – | – | 1 / 1 |
-| **All** | 143 / 155 (92%) | 114 / 155 (74%) | 98 / 108 (91%) | 52 / 104 (50%) | 85 / 110 (77%) | 74 / 124 (60%) |
+| **All** | 145 / 155 (94%) | 117 / 155 (75%) | 100 / 108 (93%) | 57 / 104 (55%) | 84 / 110 (76%) | 76 / 124 (61%) |
 
 How this is counted:
 
@@ -169,8 +169,8 @@ How this is counted:
 - Items count only when every labelled item has the right price, line or unit, and the right
   quantity. Its name may be longer or shorter than the label, a missing quantity is one, and extra
   items are not counted. Three labelled items have no price to compare.
-- The rules for items and addresses were applied to saved model answers. The model was not run
-  again after they changed.
+- The rules for Korean tax, rounded totals and two kinds of address text were applied to saved
+  model answers. The model was not run again after they were added.
 - Some known wrong receipts and their causes are in
   [issue 20](https://github.com/ShawnBaek/TillTape/issues/20).
 
@@ -204,8 +204,8 @@ One wrong character anywhere in an address counts as wrong. How far to trust the
 Speed and size:
 
 - Speed of reading alone: 0.15 s per photo at the median, and 0.28 s or less for nine out of ten.
-- Speed of a finished receipt: 9.4 s at the median, and 16 s or less for nine out of ten. Its total
-  is there after 4.8 s at the median.
+- Speed of a finished receipt: 9.7 s at the median, and 17 s or less for nine out of ten. Its total
+  is there after 5.1 s at the median.
 - Size: about 410 KB added to an app, measured with `Scripts/measure-size.sh`.
 
 ## Contributing

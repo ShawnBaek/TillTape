@@ -46,7 +46,10 @@ public enum ReceiptTotalVerifier {
     ///
     /// A total that OCR found still changes when it cannot be whole: one with a fraction in a
     /// currency without decimals, which ``thousands(_:currencyCode:ocrLines:)`` explains, and one
-    /// whose last decimal OCR lost, which ``amountWithLostDecimal(_:ocrLines:)`` explains.
+    /// whose last decimal OCR lost, which ``amountWithLostDecimal(_:ocrLines:)`` explains. So does
+    /// an amount that the receipt goes on to round or to add tax to, which
+    /// ``amountAfterRounding(_:ocrLines:)`` and
+    /// ``amountWithKoreanTax(_:currencyCode:ocrLines:)`` explain.
     ///
     /// Time is O(n) for n characters of OCR text.
     ///
@@ -62,6 +65,8 @@ public enum ReceiptTotalVerifier {
         guard total > 0, total <= largestAmount else { return nil }
         if let amount = thousands(total, currencyCode: currencyCode, ocrLines: ocrLines)
             ?? amountWithLostDecimal(total, ocrLines: ocrLines)
+            ?? amountAfterRounding(total, ocrLines: ocrLines)
+            ?? amountWithKoreanTax(total, currencyCode: currencyCode, ocrLines: ocrLines)
         {
             return amount
         }
@@ -147,6 +152,47 @@ public enum ReceiptTotalVerifier {
         let printed = amounts(in: ocrLines, fractionDigits: 2)
         guard printed[totalKey] == nil else { return nil }
         let candidates = (1...9).compactMap { printed[totalKey + $0] }
+        return candidates.count == 1 ? candidates.first : nil
+    }
+
+    /// The printed amount that `total` was rounded to, or `nil` when the receipt does not round it.
+    ///
+    /// Where the smallest coin is five cents, a receipt prints the total, a rounding line and then
+    /// the amount due (30.24, 0.01 and 30.25), and the model can take the first for the last. The
+    /// amount due ends in 0 or 5, so a `total` that does too stands.
+    private static func amountAfterRounding(_ total: Double, ocrLines: [String]) -> Double? {
+        let totalKey = key(total)
+        guard !totalKey.isMultiple(of: 5),
+            ocrLines.contains(where: {
+                $0.lowercased().filter { !$0.isWhitespace }.contains("rounding")
+            })
+        else { return nil }
+        let printed = amounts(in: ocrLines, fractionDigits: 2)
+        guard printed[totalKey] != nil else { return nil }
+        let candidates = (1...4).filter { printed[$0] != nil }
+            .flatMap { [totalKey - $0, totalKey + $0] }
+            .filter { $0.isMultiple(of: 5) }
+            .compactMap { printed[$0] }
+        return candidates.count == 1 ? candidates.first : nil
+    }
+
+    /// The printed amount that is `total` with the Korean value-added tax, or `nil` when `total`
+    /// is not the amount before tax.
+    ///
+    /// A Korean receipt splits the amount paid into the supply value and a tax of a tenth of it
+    /// (23,428 and 2,342 of 25,770), and the model can take the supply value for the total. All
+    /// three must be printed.
+    private static func amountWithKoreanTax(
+        _ total: Double,
+        currencyCode: String?,
+        ocrLines: [String]
+    ) -> Double? {
+        guard currencyCode == "KRW", total >= 10, total == total.rounded() else { return nil }
+        let printed = amounts(in: ocrLines)
+        guard printed[key(total)] != nil else { return nil }
+        let tax = (total / 10).rounded(.down)
+        let candidates = [tax, tax + 1].filter { printed[key($0)] != nil }
+            .compactMap { printed[key(total + $0)] }
         return candidates.count == 1 ? candidates.first : nil
     }
 

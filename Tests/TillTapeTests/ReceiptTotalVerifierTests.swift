@@ -326,6 +326,39 @@ struct ReceiptTotalVerifierTests {
         #expect(ReceiptTotalVerifier.correctedTotal(7.4, ocrLines: lines) == expected)
     }
 
+    @Test(
+        "A total that the receipt rounds becomes the amount due",
+        arguments: [
+            (30.24, ["Total:", "30.24", "Rounding:", "0.01", "Amount Due 30.25"], 30.25),
+            (30.27, ["Total 30.27", "Round ing -0.02", "30.25"], 30.25),
+            (30.25, ["Total 30.24", "Rounding 0.01", "Amount Due 30.25"], nil),
+            (30.24, ["Total 30.24", "Rounding 0.00", "Item 30.25"], nil),
+            (30.24, ["Total 30.24", "Item 0.01", "Item 30.25"], nil),
+        ] as [(Double, [String], Double?)]
+    )
+    func roundsTotal(total: Double, lines: [String], expected: Double?) {
+        #expect(ReceiptTotalVerifier.correctedTotal(total, ocrLines: lines) == expected)
+    }
+
+    @Test(
+        "A Korean supply value becomes the amount with tax when all three are printed",
+        arguments: [
+            (23428, "KRW", ["23,428", "2. 342", "50,540", "25,770"], 25770),
+            (10000, "KRW", ["10,000", "1,000", "11,000"], 11000),
+            (25770, "KRW", ["23,428", "2,342", "25,770"], nil),
+            (23428, "KRW", ["23,428", "25,770"], nil),
+            (23428, "KRW", ["23,428", "2,342"], nil),
+            (10000, "JPY", ["10,000", "1,000", "11,000"], nil),
+            (10000, nil, ["10,000", "1,000", "11,000"], nil),
+        ] as [(Double, String?, [String], Double?)]
+    )
+    func addsKoreanTax(total: Double, currency: String?, lines: [String], expected: Double?) {
+        #expect(
+            ReceiptTotalVerifier.correctedTotal(total, currencyCode: currency, ocrLines: lines)
+                == expected
+        )
+    }
+
     @Test("Only an item that costs more than the whole receipt is checked")
     func correctsImpossibleItemPrice() {
         let lines = ["2,95", "1,95", "4,90 EUR"]

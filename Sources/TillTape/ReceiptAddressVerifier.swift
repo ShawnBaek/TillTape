@@ -1,7 +1,7 @@
 import Foundation
 
 /// Removes what the model added to an address although it is printed for something else: phone
-/// numbers, web addresses, the time of sale, priced lines and item codes.
+/// numbers, web addresses, the time of sale, priced lines, item codes and the company's name.
 enum ReceiptAddressVerifier {
     /// The address without those parts, or `nil` when nothing of an address is left.
     ///
@@ -23,7 +23,8 @@ enum ReceiptAddressVerifier {
                 removed = removed || kept != parts
                 return kept.isEmpty ? nil : kept.joined(separator: ", ")
             }
-        let corrected = removed ? lines.joined(separator: "\n") : address
+        let text = removed ? lines.joined(separator: "\n") : address
+        let corrected = removingCompanyName(from: text)
         return corrected.isEmpty || isBranchName(corrected) ? nil : corrected
     }
 
@@ -42,13 +43,28 @@ enum ReceiptAddressVerifier {
         return removingPhoneNumber(from: text).trimmingCharacters(in: .whitespaces)
     }
 
-    /// The part without a phone or fax label and the number of at least six digits behind it.
+    /// The address without a company's registered name in front of it
+    /// ("Muster GmbH & Co. KG, Hauptstraße 5, 10115 Berlin").
+    ///
+    /// The name ends with its legal form and has no digit, and a digit must follow in the rest, as
+    /// in a house number or postal code.
+    private static func removingCompanyName(from address: String) -> String {
+        let companyName =
+            /[^\d,\n]*\s(?:GmbH|KG|AG|Ltd|Limited|Sdn\.? Bhd|S\.?p\.?A|S\.?r\.?l|SARL|S\.L|Inc|LLC)\.?\s*[,\n]\s*/
+            .ignoresCase()
+        guard let match = address.prefixMatch(of: companyName) else { return address }
+        let rest = address[match.range.upperBound...]
+        return rest.contains(where: \.isNumber) ? String(rest) : address
+    }
+
+    /// The part without a phone or fax label and the number of at least six digits behind it,
+    /// nor a second label without a number at its end.
     ///
     /// A word of Latin letters behind the number may belong to a postal code that stands right
     /// after it ("Tel: 01 42 60 12 34 75001 Paris"), so such a part stays as it is.
     private static func removingPhoneNumber(from part: String) -> String {
         let phoneNumber =
-            /(?:\b(?:tel|tlf|t[ée]l[ée]phone|tel[ée]fono|phone|fax)|電話|电话|전화)[\s.:]*\(?\+?\d(?:[\s\-\/().]*\d){5,}/
+            /(?:\b(?:tel|tlf|t[ée]l[ée]phone|tel[ée]fono|phone|fax)|電話|电话|전화)[\s.:]*\(?\+?\d(?:[\s\-\/().]*\d){5,}(?:\s+(?:tel|phone|fax)[\s.:]*$)?/
             .ignoresCase()
         guard let match = part.firstMatch(of: phoneNumber),
             part[match.range.upperBound...].prefixMatch(of: /\s*[A-Za-zÀ-ÿ]/) == nil
